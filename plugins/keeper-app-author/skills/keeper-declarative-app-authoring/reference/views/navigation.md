@@ -7,14 +7,23 @@ nav:
   visible: false
   title: Optional alternate label
   order: 20
-  icon: clock             # optional lucide name for the menu entry / icon rail
+  icon: clock             # optional; a supported icon for the menu entry / icon rail
   group: admin            # optional — buckets this view in the left menu
   preserve_route_keys: [tenantId]
 ```
 
-`nav.icon` is a lucide name shown beside the label in the left menu and alone when the menu
+`nav.icon` is one of the [supported icons](#supported-icons) shown beside the label in the left menu and alone when the menu
 collapses to its icon rail. Set it on every menu-mode view so the icon rail reads cleanly; an unset
 view falls back to a letter monogram there.
+
+### Supported icons
+
+Keeper draws only these lucide names, in app tiles (`app.yaml` `icon`), menu entries
+(`nav.icon`), menu groups (`nav.group.icon`) and layout tabs (`tabs[].icon`). Any other name shows
+as blank, and verification reports it as `ICON_NOT_SUPPORTED`. Give every entry of a menu group an
+icon, or none, so the labels line up.
+
+`activity`, `air-vent`, `alarm-clock`, `archive`, `badge-check`, `badge-percent`, `banknote`, `bar-chart`, `bar-chart-3`, `book-open`, `bot`, `boxes`, `briefcase`, `bug`, `building-2`, `calendar`, `calendar-clock`, `calendar-range`, `chart-column`, `check`, `check-circle`, `circle-alert`, `clipboard-list`, `clock`, `columns-3`, `credit-card`, `database`, `eye`, `file-text`, `file-warning`, `flask-conical`, `folder`, `folder-kanban`, `folder-open`, `folder-tree`, `github`, `globe`, `hammer`, `hand-coins`, `hard-hat`, `heart-pulse`, `history`, `image`, `inbox`, `kanban`, `layers`, `layout-dashboard`, `layout-grid`, `library`, `link`, `list`, `list-checks`, `list-plus`, `list-todo`, `mail`, `map`, `message-circle`, `notebook`, `notebook-pen`, `package`, `panels-top-left`, `pause`, `percent`, `phone`, `play`, `receipt`, `receipt-text`, `repeat`, `scale`, `send`, `server`, `settings`, `shapes`, `shield`, `shield-check`, `signal-high`, `sliders-horizontal`, `sparkles`, `stethoscope`, `sticky-note`, `table`, `tags`, `target`, `trending-up`, `truck`, `upload`, `user`, `users`, `wallet`, `wand-sparkles`, `wrench`
 
 All keys are optional. `visible: false` hides a contextual destination. Omitting `nav`, or omitting
 `visible`, leaves the view visible. Never use `view.nav` or `view.show_in_nav`; the runtime ignores
@@ -39,7 +48,7 @@ nav:
   group:
     id: admin
     label: Administration   # optional; defaults to the humanized id
-    icon: shield            # optional lucide name
+    icon: shield            # optional supported icon
     order: 90               # optional; orders the group among its peers
 ```
 

@@ -33,7 +33,7 @@ layout:
   tabs:
     - id: members
       label: Members
-      icon: users          # optional lucide name
+      icon: users          # optional supported icon
       layout:
         component: members_table
     - id: access
@@ -55,7 +55,7 @@ breakpoint; `sizes` supplies the relative flex weights. A vertical split remains
 Nest stacks, splits, and tabs rather than inventing a `columns` layout kind.
 
 A `tabs` node groups sibling surfaces behind a switcher. Each tab needs a unique `id`
-(`[A-Za-z0-9_-]+`) and a `label`; `icon` is an optional lucide name (same vocabulary as the app
+(`[A-Za-z0-9_-]+`) and a `label`; `icon` is an optional [supported icon](navigation.md#supported-icons) (same list as the app
 `icon`). Each tab's `layout` is a full layout node, so tabs nest stacks, splits, or further tabs.
 Only the active tab's subtree is rendered.
 

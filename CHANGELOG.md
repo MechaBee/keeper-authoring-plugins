@@ -3,6 +3,12 @@
 All notable changes to the MechaBee Keeper plugins are documented here. Entries without a plugin
 name in the heading are Keeper App Author releases.
 
+## Keeper App Author 1.29.0 - 2026-12-03
+
+- New **Supported icons** list in `reference/views/navigation.md`: the lucide names Keeper draws in
+  app tiles, menu entries, menu groups and layout tabs. Any other name shows as blank, and
+  verification now reports it as `ICON_NOT_SUPPORTED`. `app.md` and `layout.md` link to it.
+
 ## Keeper App Author 1.28.1 - 2026-12-03
 
 - Test Bench example, simpler classification: scenarios belong to a module (required) and

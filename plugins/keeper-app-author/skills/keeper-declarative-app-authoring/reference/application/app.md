@@ -28,7 +28,7 @@ defaultView: home
 schemaVersion: 2
 ```
 
-Optional keys: `description`, `icon`, `status` (`active` or `archived`), `storage`, `docs`, and `home`. `id`
+Optional keys: `description`, `icon` (one of the [supported icons](../views/navigation.md#supported-icons)), `status` (`active` or `archived`), `storage`, `docs`, and `home`. `id`
 must match the app folder and `defaultView` must name an existing view. `access` is not a valid manifest
 key. Keeper stores app membership as mutable control-plane state outside the portable definition,
 so adding or removing a user does not change the app revision or trigger deployment work.
