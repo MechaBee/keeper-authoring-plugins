@@ -17,7 +17,7 @@ context:
   features:
     kind: table
     table: features
-    fields: [name, module_id, feature_key, area, entry_path]
+    fields: [name, module_id, feature_key, entry_path]
     sort: {field: name, direction: asc}
     limit: 300
     label: Features
@@ -30,7 +30,7 @@ context:
   scenarios:
     kind: table
     table: scenarios
-    fields: [code, title, area, module_id, feature_id, status, ticket_url]
+    fields: [code, title, module_id, feature_id, status, ticket_url]
     sort: {field: code, direction: asc}
     limit: 500
     label: Existing scenarios
@@ -42,7 +42,7 @@ output:
       table: scenarios
       many: true
       max: 15
-      fields: [code, title, area, module_id, feature_id, priority, objective, preconditions, key_values, steps, human_only, ticket_url, tracker_id]
+      fields: [code, title, module_id, feature_id, priority, objective, preconditions, key_values, steps, human_only, ticket_url, tracker_id]
       constraints:
         module_id: {in: context.modules}
         feature_id: {in: context.features}

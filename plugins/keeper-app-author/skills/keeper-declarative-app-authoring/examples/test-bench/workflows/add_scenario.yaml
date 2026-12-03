@@ -5,18 +5,7 @@ actor_required: true
 success_message: Scenario added.
 invalidate: "*"
 input_fields:
-  - id: area
-    type: select
-    label: Area
-    required: true
-    options:
-      - {value: web, label: Web app}
-      - {value: mobile, label: Mobile app}
-      - {value: api, label: API}
-      - {value: back_office, label: Back office}
-      - {value: integrations, label: Integrations}
-      - {value: other, label: Other}
-  - {id: module_id, type: reference, label: Module, referenceTable: modules, reference_where: {active: true}, helpText: "Leave empty when it covers every module of the area, for example sign-in."}
+  - {id: module_id, type: reference, label: Module, referenceTable: modules, required: true, reference_where: {active: true}}
   - id: feature_id
     type: reference
     label: Feature
@@ -24,10 +13,9 @@ input_fields:
     reference_where: {active: true}
     reference_filters:
       - {record_field: module_id, value_field: module_id, when_empty: all}
-      - {record_field: area, value_field: area, when_empty: all}
     helpText: "Only when it tests one feature."
   - {id: suite_id, type: reference, label: Add to suite, referenceTable: suites, reference_where: {active: true}, helpText: "Optional. It runs whenever the suite runs.", input: {no_options_text: "No suites yet. You can add it to one later."}}
-  - {id: code, type: text, label: Code, required: true, input: {placeholder: "WEB-CHECKOUT-03"}, helpText: "Capitals and digits joined by hyphens: area, module, number."}
+  - {id: code, type: text, label: Code, required: true, input: {placeholder: "CHECKOUT-03"}, helpText: "Capitals and digits joined by hyphens: module, number."}
   - {id: title, type: text, label: Title, required: true}
   - id: priority
     type: select
@@ -51,7 +39,7 @@ input_fields:
       - {value: ready, label: Ready to run}
       - {value: draft, label: Draft}
 input_sections:
-  - {id: where, title: Where it belongs, description: "The area and, when it is about one, the module and feature.", fields: [area, module_id, feature_id, suite_id], columns: 1}
+  - {id: where, title: Where it belongs, description: "The module and, when it is about one, the feature.", fields: [module_id, feature_id, suite_id], columns: 1}
   - {id: what, title: What it proves, fields: [code, title, priority, objective], columns: 1}
   - {id: how, title: Steps, description: "Someone who has never seen the ticket must be able to run it.", fields: [preconditions, key_values, steps, human_only], columns: 1}
   - {id: status, title: Status, fields: [ticket_url, status], columns: 1}
@@ -76,23 +64,20 @@ steps:
     kind: script
     input:
       code: {bind: input.code}
-      area: {bind: input.area}
-      module_id: {bind: input.module_id, fallback: null}
+      module_id: {bind: input.module_id}
       feature: {bind: step.feature, fallback: null}
     code: |
       const code = String(input.code || "").trim().toUpperCase();
-      if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code)) helpers.inputError("code", "Use capitals and digits joined by hyphens, for example WEB-CHECKOUT-03.");
+      if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code)) helpers.inputError("code", "Use capitals and digits joined by hyphens, for example CHECKOUT-03.");
       const p = input.feature;
-      if (p && input.module_id && p.module_id !== input.module_id) helpers.inputError("feature_id", "This feature belongs to another module.");
-      if (p && p.area !== input.area) helpers.inputError("feature_id", "This feature is in another area.");
-      return {code, module_id: input.module_id || (p ? p.module_id : null)};
+      if (p && p.module_id !== input.module_id) helpers.inputError("feature_id", "This feature belongs to another module.");
+      return {code, module_id: input.module_id};
   - id: create
     kind: create_record
     table: scenarios
     values_from: {bind: step.plan}
     values:
       title: {bind: input.title}
-      area: {bind: input.area}
       feature_id: {bind: input.feature_id, fallback: null}
       priority: {bind: input.priority, fallback: null}
       objective: {bind: input.objective}

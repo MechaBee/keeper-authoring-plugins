@@ -1,2 +1,2 @@
-{"id": "ftr_guest_checkout", "name": "Guest checkout", "module_id": "mod_checkout", "feature_key": "guest-checkout", "area": "web", "entry_path": "/checkout/", "active": true}
-{"id": "ftr_password_reset", "name": "Password reset", "module_id": "mod_accounts", "feature_key": "password-reset", "area": "web", "entry_path": "/account/reset/", "active": true}
+{"id": "ftr_guest_checkout", "name": "Guest checkout", "module_id": "mod_checkout", "feature_key": "guest-checkout", "entry_path": "/checkout/", "active": true}
+{"id": "ftr_password_reset", "name": "Password reset", "module_id": "mod_accounts", "feature_key": "password-reset", "entry_path": "/account/reset/", "active": true}

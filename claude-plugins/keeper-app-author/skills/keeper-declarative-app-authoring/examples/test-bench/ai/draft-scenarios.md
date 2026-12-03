@@ -4,13 +4,10 @@ You are adding UI test scenarios that a person or an agent will run in a
 browser against a flow of the product. A good scenario proves one thing
 and can be run by someone who has never seen the ticket.
 
-- `code`: capitals and digits joined by hyphens: area, module, number, for
-  example `WEB-CHECKOUT-03`. Check `scenarios` for the next free number.
-- `area`: where the flow lives (web, mobile, api, back_office,
-  integrations, other).
-- `module_id`: one of `modules` when the scenario is about one module.
-  Leave it empty when it covers all modules of the area, for example sign-in
-  that every module relies on.
+- `code`: capitals and digits joined by hyphens: module, number, for
+  example `CHECKOUT-03`. Check `scenarios` for the next free number.
+- `module_id`: one of `modules`; every scenario needs one. Pick the module
+  whose part of the site the flow starts in.
 - `feature_id`: one of `features`, only when the scenario tests one feature.
   It must belong to the scenario's module.
 - `objective`: one or two sentences on what it proves.

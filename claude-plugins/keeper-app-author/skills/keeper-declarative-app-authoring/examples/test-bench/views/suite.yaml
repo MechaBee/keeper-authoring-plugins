@@ -71,7 +71,7 @@ data_sources:
       input__environment_id: {bind: source.suite.record.default_environment_id, fallback: null}
       input__assignee_kind: agent
       input__for_tester: true
-    action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, area, module_id, scenario_ids, assignee_kind, assignee_profile_id, for_tester]}
+    action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, module_id, scenario_ids, assignee_kind, assignee_profile_id, for_tester]}
     depends_on: [selected_member, suite]
     refresh_on: [state.selected_member_id]
     on_success:
@@ -93,7 +93,7 @@ data_sources:
       input__source: suite
       input__suite_id: {bind: state.suite_id}
       input__environment_id: {bind: source.suite.record.default_environment_id, fallback: null}
-    action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, area, module_id, scenario_ids, for_tester, team]}
+    action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, module_id, scenario_ids, for_tester, team]}
     depends_on: [suite]
     refresh_on: [state.suite_id]
     on_success:
@@ -130,13 +130,11 @@ components:
       title_field: {field: name, mode: edit, ui: {edit_flow: click_to_edit}}
       meta_fields:
         - {field: active, mode: edit, ui: {show_label: false}}
-        - {field: area, mode: display, ui: {empty_text: ""}}
         - {field: module_id, mode: display, ui: {empty_text: ""}}
     sections:
       - id: about
         columns: 2
         fields:
-          - {field: area, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Any area}}
           - {field: module_id, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Any module}}
           - {field: default_environment_id, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
       - id: text

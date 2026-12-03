@@ -29,7 +29,7 @@ results. Each scenario keeps its latest result, where it ran and who ran it.
 | --- | --- |
 | `modules` | Parts of the product, each owned and released on its own (Checkout, Accounts). |
 | `features` | A screen, flow or capability of a module, with its entry path. |
-| `scenarios` | One flow with steps and expected results, its area, module and feature, status and last result. |
+| `scenarios` | One flow with steps and expected results, its module and feature, status and last result. |
 | `suites`, `suite_scenarios` | Named sets of scenarios run together. |
 | `environments` | Where scenarios run (staging, a developer machine) and how to reach them. |
 | `tasks`, `runs` | One go at running scenarios on one environment, and one attempt per scenario. |
@@ -37,6 +37,5 @@ results. Each scenario keeps its latest result, where it ran and who ran it.
 | `member_profiles` | Aliases for app members. Never grants access. |
 | `filter_options` | Choices for the view filters. |
 
-The seed data is a small sample (two modules, three scenarios, one suite). Adapt the `area`
-choices in the scenario, suite and feature schemas, the matching workflow inputs and the `area`
-rows of `filter_options` together.
+The seed data is a small sample (two modules, three scenarios, one suite). Every scenario
+belongs to a module; a feature is optional and must belong to the same module.

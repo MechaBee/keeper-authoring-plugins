@@ -16,18 +16,6 @@ input_fields:
       - {value: selected, label: Selected scenarios}
   - {id: suite_id, type: reference, label: Suite, referenceTable: suites, reference_where: {active: true}, visible_when: [{field: source, operator: equals, value: suite}]}
   - {id: scenario_id, type: reference, label: Scenario, referenceTable: scenarios, visible_when: [{field: source, operator: equals, value: scenario}]}
-  - id: area
-    type: select
-    label: Area
-    helpText: "Narrows the scenario list."
-    visible_when: [{field: source, operator: equals, value: selected}]
-    options:
-      - {value: web, label: Web app}
-      - {value: mobile, label: Mobile app}
-      - {value: api, label: API}
-      - {value: back_office, label: Back office}
-      - {value: integrations, label: Integrations}
-      - {value: other, label: Other}
   - {id: module_id, type: reference, label: Module, referenceTable: modules, reference_where: {active: true}, helpText: "Narrows the scenario list.", visible_when: [{field: source, operator: equals, value: selected}]}
   - id: scenario_ids
     type: reference
@@ -36,7 +24,6 @@ input_fields:
     multiple: true
     reference_where: {status: ready}
     reference_filters:
-      - {record_field: area, value_field: area, when_empty: all}
       - {record_field: module_id, value_field: module_id, when_empty: all}
     helpText: "Ready scenarios only."
     visible_when: [{field: source, operator: equals, value: selected}]
@@ -61,7 +48,7 @@ input_sections:
   - {id: what, title: What to run, description: "A suite, one scenario, or ready scenarios you pick.", fields: [source], columns: 1}
   - {id: suite, title: Suite, description: "Its ready scenarios run; drafts and retired ones are left out.", fields: [suite_id], columns: 1, visible_when: [{field: source, operator: equals, value: suite}]}
   - {id: scenario, title: Scenario, fields: [scenario_id], columns: 1, visible_when: [{field: source, operator: equals, value: scenario}]}
-  - {id: selection, title: Scenarios, description: "Narrow by area and module, then pick ready scenarios.", fields: [area, module_id, scenario_ids], columns: 1, visible_when: [{field: source, operator: equals, value: selected}]}
+  - {id: selection, title: Scenarios, description: "Narrow by module, then pick ready scenarios.", fields: [module_id, scenario_ids], columns: 1, visible_when: [{field: source, operator: equals, value: selected}]}
   - {id: where, title: Environment, description: "Where they run. It must already be up: a task doesn't deploy it.", fields: [environment_id, build_ref], columns: 1}
   - {id: who, title: Runner, description: "Who runs it and what they should know.", fields: [team, assignee_kind, assignee_profile_id, instructions], columns: 1}
 steps:

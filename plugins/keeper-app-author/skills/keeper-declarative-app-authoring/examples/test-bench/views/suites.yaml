@@ -8,30 +8,26 @@ nav:
   order: 20
   icon: layers
 state:
-  area: null
+  module_id: null
 route_state:
-  area: {route: area, mode: sync}
+  module_id: {route: module, mode: sync}
 actions:
   - {id: new_suite, kind: action_set, data_source: new_suite_action}
 filters:
-  - id: area
+  - id: module
     kind: state_select
-    label: Area
-    state_key: area
-    options_source: area_options
-    value_field: value
-    label_field: label
+    label: Module
+    state_key: module_id
+    options_source: modules
+    value_field: id
+    label_field: name
     clearable: true
-    clear_label: All areas
+    clear_label: All modules
 data_sources:
-  area_options:
-    kind: table
-    table: filter_options
-    filter: {kind: area}
-    sort: {field: position, direction: asc}
   modules:
     kind: table
     table: modules
+    sort: {field: name, direction: asc}
   environments:
     kind: table
     table: environments
@@ -44,10 +40,10 @@ data_sources:
     table: suites
     where:
       all:
-        - {field: area, op: equals, value: {bind: state.area}, when_empty: ignore}
+        - {field: module_id, op: equals, value: {bind: state.module_id}, when_empty: ignore}
     sort: {field: name, direction: asc}
     limit: 500
-    refresh_on: [state.area]
+    refresh_on: [state.module_id]
   new_suite_action:
     kind: provider_resource
     provider: workspace
@@ -55,9 +51,9 @@ data_sources:
     params:
       table: suites
       label: New suite
-      fields: name,description,area,module_id,default_environment_id,instructions
-      field__area: {bind: state.area, fallback: null}
-    refresh_on: [state.area]
+      fields: name,description,module_id,default_environment_id,instructions
+      field__module_id: {bind: state.module_id, fallback: null}
+    refresh_on: [state.module_id]
     on_success:
       - type: navigate
         viewId: suite
@@ -71,7 +67,6 @@ components:
     data_source: suites
     columns:
       - {field: name, label: Suite, width: wide, hideable: false}
-      - {field: area, label: Area, width: narrow, empty_text: ""}
       - {field: module_id, label: Module, width: narrow, empty_text: ""}
       - {field: default_environment_id, label: Usual environment, width: narrow, empty_text: ""}
       - {field: active, label: Active, width: narrow}

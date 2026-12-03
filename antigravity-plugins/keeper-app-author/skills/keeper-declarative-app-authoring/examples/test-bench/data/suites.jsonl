@@ -1,1 +1,1 @@
-{"id": "ste_checkout_smoke", "name": "Checkout smoke", "description": "The happy paths a release must not break in checkout.", "area": "web", "module_id": "mod_checkout", "default_environment_id": "env_staging", "instructions": "Use a fresh browser session for each scenario.", "active": true}
+{"id": "ste_checkout_smoke", "name": "Checkout smoke", "description": "The happy paths a release must not break in checkout.", "module_id": "mod_checkout", "default_environment_id": "env_staging", "instructions": "Use a fresh browser session for each scenario.", "active": true}

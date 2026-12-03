@@ -25,7 +25,7 @@ steps:
       const rows = [];
       for (const d of input.drafts) {
         const code = String(d.code || "").trim().toUpperCase();
-        if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code)) helpers.actionError("Scenario code " + d.code + ": use capitals and digits joined by hyphens, for example WEB-CHECKOUT-03.");
+        if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code)) helpers.actionError("Scenario code " + d.code + ": use capitals and digits joined by hyphens, for example CHECKOUT-03.");
         if (codes.has(code)) helpers.actionError(code + " already exists. Pick the next free code.");
         codes.add(code);
         if (!String(d.steps || "").trim()) helpers.actionError(code + " needs steps with expected results.");
@@ -34,10 +34,9 @@ steps:
         rows.push({
           ...d, code, status: "draft",
           module_id: d.module_id || (p ? p.module_id : null),
-          area: d.area || (p ? p.area : null),
           ticket_url: d.ticket_url || input.ticket_url || null,
         });
-        if (!rows[rows.length - 1].area) helpers.actionError(code + " needs an area.");
+        if (!rows[rows.length - 1].module_id) helpers.actionError(code + " needs a module.");
       }
       return {rows};
   - id: create

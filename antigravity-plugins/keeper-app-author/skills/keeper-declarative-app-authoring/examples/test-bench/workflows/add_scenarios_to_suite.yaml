@@ -6,16 +6,6 @@ success_message: Added to the suite.
 invalidate: "*"
 input_fields:
   - {id: suite_id, type: reference, label: Suite, referenceTable: suites, required: true, reference_where: {active: true}}
-  - id: area
-    type: select
-    label: Area
-    options:
-      - {value: web, label: Web app}
-      - {value: mobile, label: Mobile app}
-      - {value: api, label: API}
-      - {value: back_office, label: Back office}
-      - {value: integrations, label: Integrations}
-      - {value: other, label: Other}
   - {id: module_id, type: reference, label: Module, referenceTable: modules, reference_where: {active: true}}
   - id: scenario_ids
     type: reference
@@ -25,7 +15,6 @@ input_fields:
     required: true
     helpText: "Scenarios already in this suite are left out."
     reference_filters:
-      - {record_field: area, value_field: area, when_empty: all}
       - {record_field: module_id, value_field: module_id, when_empty: all}
     reference_exclude:
       table: suite_scenarios
@@ -35,7 +24,7 @@ input_fields:
       variant: list
       no_options_text: "Every scenario that matches is already in this suite."
 input_sections:
-  - {id: narrow, title: Narrow the list, fields: [area, module_id], columns: 2}
+  - {id: narrow, title: Narrow the list, fields: [module_id], columns: 1}
   - {id: pick, fields: [scenario_ids], columns: 1}
 steps:
   - id: suite

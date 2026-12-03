@@ -97,7 +97,7 @@ data_sources:
       input__source: scenario
       input__scenario_id: {bind: state.scenario_id}
       input__environment_id: {bind: source.scenario.record.last_environment_id, fallback: null}
-    action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, area, module_id, scenario_ids, for_tester, team]}
+    action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, module_id, scenario_ids, for_tester, team]}
     depends_on: [scenario]
     refresh_on: [state.scenario_id]
     on_success:
@@ -159,8 +159,7 @@ components:
       - id: what
         columns: 2
         fields:
-          - {field: area, mode: edit, ui: {edit_flow: click_to_edit}}
-          - {field: module_id, mode: edit, ui: {edit_flow: click_to_edit, empty_text: All modules}}
+          - {field: module_id, mode: edit, ui: {edit_flow: click_to_edit}}
           - {field: feature_id, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not one feature}}
           - {field: priority, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
           - {field: code, mode: edit, ui: {edit_flow: click_to_edit}}

@@ -9,12 +9,10 @@ nav:
   icon: list-checks
 state:
   status: ready
-  area: null
   module_id: null
   last_result: null
 route_state:
   status: {route: status, mode: sync}
-  area: {route: area, mode: sync}
   module_id: {route: module, mode: sync}
   last_result: {route: result, mode: sync}
 actions:
@@ -41,15 +39,6 @@ filters:
     label_field: label
     clearable: true
     clear_label: Any status
-  - id: area
-    kind: state_select
-    label: Area
-    state_key: area
-    options_source: area_options
-    value_field: value
-    label_field: label
-    clearable: true
-    clear_label: All areas
   - id: module
     kind: state_select
     label: Module
@@ -74,11 +63,6 @@ data_sources:
     table: filter_options
     filter: {kind: scenario_status}
     sort: {field: position, direction: asc}
-  area_options:
-    kind: table
-    table: filter_options
-    filter: {kind: area}
-    sort: {field: position, direction: asc}
   result_options:
     kind: table
     table: filter_options
@@ -100,12 +84,11 @@ data_sources:
     where:
       all:
         - {field: status, op: equals, value: {bind: state.status}, when_empty: ignore}
-        - {field: area, op: equals, value: {bind: state.area}, when_empty: ignore}
         - {field: module_id, op: equals, value: {bind: state.module_id}, when_empty: ignore}
         - {field: last_result, op: equals, value: {bind: state.last_result}, when_empty: ignore}
     sort: {field: code, direction: asc}
     limit: 2000
-    refresh_on: [state.status, state.area, state.module_id, state.last_result]
+    refresh_on: [state.status, state.module_id, state.last_result]
   run_selected_action:
     kind: provider_resource
     provider: workspace
@@ -114,10 +97,9 @@ data_sources:
       workflow_id: start_task
       label: Run selected
       input__source: selected
-      input__area: {bind: state.area, fallback: null}
       input__module_id: {bind: state.module_id, fallback: null}
     action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, for_tester, team]}
-    refresh_on: [state.area, state.module_id]
+    refresh_on: [state.module_id]
     on_success:
       - type: navigate
         viewId: task
@@ -130,10 +112,9 @@ data_sources:
     params:
       table: scenarios
       label: New scenario
-      fields: code,title,area,module_id,feature_id,status,priority,objective,preconditions,key_values,steps,human_only,ticket_url,tracker_id
-      field__area: {bind: state.area, fallback: null}
+      fields: code,title,module_id,feature_id,status,priority,objective,preconditions,key_values,steps,human_only,ticket_url,tracker_id
       field__module_id: {bind: state.module_id, fallback: null}
-    refresh_on: [state.area, state.module_id]
+    refresh_on: [state.module_id]
     on_success:
       - type: navigate
         viewId: scenario
@@ -146,11 +127,11 @@ components:
     show_title: false
     data_source: scenarios
     group_by:
-      - {field: area, summary: none}
+      - {field: module_id, summary: none}
     columns:
       - {field: code, label: Code, width: narrow, hideable: false}
       - {field: title, label: Scenario, width: wide, wrap: true, hideable: false}
-      - {field: module_id, label: Module, width: narrow, empty_text: All}
+      - {field: module_id, label: Module, width: narrow, hidden: true}
       - {field: feature_id, label: Feature, empty_text: "", hidden: true}
       - {field: status, label: Status, width: narrow}
       - {field: priority, label: Priority, width: narrow, empty_text: ""}

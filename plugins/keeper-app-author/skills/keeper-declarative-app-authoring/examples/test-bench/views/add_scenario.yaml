@@ -8,10 +8,8 @@ nav:
   icon: list-plus
 state:
   suite_id: null
-  area: null
 route_state:
   suite_id: {route: suiteId, mode: sync}
-  area: {route: area, mode: sync}
 data_sources:
   add_action:
     kind: provider_resource
@@ -22,7 +20,6 @@ data_sources:
       label: Add the scenario
       description: Where it belongs, what it proves, its steps.
       input__suite_id: {bind: state.suite_id, fallback: null}
-      input__area: {bind: state.area, fallback: null}
     action_dialog:
       layout: steps
       preview: false

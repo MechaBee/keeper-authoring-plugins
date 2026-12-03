@@ -3,6 +3,13 @@
 All notable changes to the MechaBee Keeper plugins are documented here. Entries without a plugin
 name in the heading are Keeper App Author releases.
 
+## Keeper App Author 1.28.1 - 2026-12-03
+
+- Test Bench example, simpler classification: scenarios belong to a module (required) and
+  optionally to one of its features. The area select is gone, scenario codes read
+  `MODULE-NUMBER` (for example `CHECKOUT-02`), the Scenarios view groups by module, and Suites
+  filter by module. A feature's key is optional.
+
 ## Keeper App Author 1.28.0 - 2026-12-03
 
 - New Test Bench example (`examples/test-bench/`): UI test scenarios grouped into suites, run as

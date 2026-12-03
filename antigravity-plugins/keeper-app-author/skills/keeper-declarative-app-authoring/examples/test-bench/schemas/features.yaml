@@ -3,30 +3,15 @@ version: 2
 primaryKey: id
 idPrefix: ftr
 displayField: name
-referenceLabelTemplate: "${name} (${feature_key})"
 # Features of the product that scenarios test: a screen, a flow or a capability.
 rowAccess: {mode: all}
 mutationPolicy:
   allowedRoles: [editor, developer, admin]
-validationPolicy:
-  unique:
-    - {fields: [feature_key], message: Another feature already uses this key.}
 fields:
   - {id: id, type: text, label: ID, required: true, readonly: true}
   - {id: name, type: text, label: Name, required: true, helpText: "For example Guest checkout."}
   - {id: module_id, type: reference, label: Module, referenceTable: modules, required: true}
-  - {id: feature_key, type: text, label: Key, required: true, helpText: "A short, stable id for the feature, such as its route or feature flag, for example guest-checkout."}
-  - id: area
-    type: select
-    label: Area
-    required: true
-    options:
-      - {value: web, label: Web app}
-      - {value: mobile, label: Mobile app}
-      - {value: api, label: API}
-      - {value: back_office, label: Back office}
-      - {value: integrations, label: Integrations}
-      - {value: other, label: Other}
+  - {id: feature_key, type: text, label: Key, helpText: "Optional. Its feature flag or internal id, if it has one."}
   - {id: entry_path, type: text, label: Entry path, helpText: "Where the flow starts, relative to an environment's base URL, for example /checkout/."}
   - {id: notes, type: textarea, label: Notes, contentFormat: markdown}
   - {id: active, type: boolean, label: Active, default: true}

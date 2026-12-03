@@ -8,7 +8,7 @@ result of every time they are run.
 **Start here** lists the common jobs as flows that walk you through one step
 at a time; nothing is saved until the last step.
 
-- **Add a scenario**: where it belongs (area, module, feature, a suite),
+- **Add a scenario**: where it belongs (module, feature, a suite),
   what it proves and its steps. The done screen offers to run it right away.
 - **Run tests**: a suite, a scenario or ready scenarios you pick, the
   environment and who runs them. It opens a task.
@@ -23,13 +23,13 @@ at a time; nothing is saved until the last step.
 
 - A **scenario** is one flow with numbered steps and the expected result of
   each, for example "Guest checkout keeps the discount code after
-  sign-in". It belongs to an area (web, mobile, API…), and to a module when it is
-  about one. New scenarios start as **Draft**; set them to **Ready** once they
+  sign-in". It belongs to a module (a part of the site such as Checkout), and to
+  one of its features when it is about one. New scenarios start as **Draft**; set them to **Ready** once they
   can be run. **Retired** keeps a scenario and its history out of the way.
 - A **suite** is a named set of scenarios you run together, such as
   "Checkout smoke" or "Mobile release check". A scenario can be in any
   number of suites. Use **Add scenarios** on the suite page to pick several
-  at once from a list you can narrow by area, module or name (scenarios
+  at once from a list you can narrow by module or name (scenarios
   already in the suite are left out), or **Add to a suite** on the scenario
   page. The suite's **Scenarios** tab
   lists them; click one to open it or **Remove from suite** (the scenario
@@ -42,7 +42,7 @@ You never create a task by hand. A task appears when you run something:
 - **Run suite** on a suite page runs its ready scenarios.
 - **Run scenario** on a scenario page runs that one.
 - **Run selected** on Scenarios lets you pick any ready scenarios, narrowed
-  by area and module.
+  by module.
 
 Each asks for the environment (it must already be up), the build and who
 runs it, an agent or a person. The task starts with one **pending** run per

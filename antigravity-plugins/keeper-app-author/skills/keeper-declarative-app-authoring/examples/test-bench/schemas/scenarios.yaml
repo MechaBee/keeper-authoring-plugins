@@ -22,20 +22,9 @@ validationPolicy:
     - {fields: [code], message: Another scenario already uses this code.}
 fields:
   - {id: id, type: text, label: ID, required: true, readonly: true}
-  - {id: code, type: text, label: Code, required: true, helpText: "Short and stable, for example WEB-CHECKOUT-02. Runs and agents refer to it."}
+  - {id: code, type: text, label: Code, required: true, helpText: "Short and stable, for example CHECKOUT-02. Runs and agents refer to it."}
   - {id: title, type: text, label: Title, required: true}
-  - id: area
-    type: select
-    label: Area
-    required: true
-    options:
-      - {value: web, label: Web app}
-      - {value: mobile, label: Mobile app}
-      - {value: api, label: API}
-      - {value: back_office, label: Back office}
-      - {value: integrations, label: Integrations}
-      - {value: other, label: Other}
-  - {id: module_id, type: reference, label: Module, referenceTable: modules, helpText: "Leave empty when the scenario covers every module of the area, for example sign-in."}
+  - {id: module_id, type: reference, label: Module, referenceTable: modules, required: true}
   - {id: feature_id, type: reference, label: Feature, referenceTable: features, helpText: "Only when the scenario tests one feature."}
   - id: status
     type: select

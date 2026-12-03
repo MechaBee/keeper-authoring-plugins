@@ -69,7 +69,7 @@ data_sources:
     params:
       table: features
       label: Add feature
-      fields: name,module_id,feature_key,area,entry_path,notes
+      fields: name,module_id,entry_path,feature_key,notes
     on_success:
       - {type: refresh, data_sources: [features]}
   new_environment:
@@ -143,7 +143,6 @@ components:
       - {field: name, label: Feature, width: wide, hideable: false}
       - {field: module_id, label: Module, width: narrow}
       - {field: feature_key, label: Key}
-      - {field: area, label: Area, width: narrow}
       - {field: active, label: Active, width: narrow}
     density: compact
     selection: {state_key: selected_feature_id, desktop: split, mobile: page, reconcile: clear}
@@ -174,7 +173,6 @@ components:
         - {field: name, mode: edit, ui: {edit_flow: click_to_edit}}
         - {field: module_id, mode: edit, ui: {edit_flow: click_to_edit}}
         - {field: feature_key, mode: edit, ui: {edit_flow: click_to_edit}}
-        - {field: area, mode: edit, ui: {edit_flow: click_to_edit}}
         - {field: entry_path, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
         - {field: active, mode: edit}
         - {field: notes, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: None}}
