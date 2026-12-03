@@ -10,6 +10,10 @@ name in the heading are Keeper App Author releases.
   Paste it into a Claude Code or Codex session connected to MechaBee, then describe what to
   record. The agent checks for duplicates and files the issue through the `file_issue` procedure.
   The "Working on issues" guide explains it.
+- New automation trigger `team_run: {table, outcomes?}` in `reference/automation/automations.md`:
+  runs once an agent team's assignment on a record ends (`committed`, `not_finished`, `failed`,
+  `cancelled`), with `trigger.team_run.*` bindings, so an app can tidy up work a team left
+  unfinished.
 
 ## Keeper App Author 1.29.0 - 2026-12-03
 
