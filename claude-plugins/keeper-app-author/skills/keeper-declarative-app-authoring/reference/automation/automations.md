@@ -51,7 +51,7 @@ steps:
 | --- | --- |
 | `id`, `title` | Required. `id` equals the file name. |
 | `description` | What it does, shown in Manage. |
-| `trigger` | Exactly one of `record`, `schedule`, `email`, `manual`. |
+| `trigger` | Exactly one of `record`, `schedule`, `email`, `manual`, `team_run`. |
 | `enabled_by_default` | Default false. |
 | `sensitive` | AI steps use only model routes whose provider keeps no data. Set it for personal, health or financial content. |
 | `limits` | `max_steps` (default 60, ≤ 500, `for_each` items and lanes count), `max_ai_steps` (default 25, ≤ 100), `timeout_s` (default 600, ≤ 3600), `daily_cost_cents` (default 500, ≤ 100000). |
@@ -75,10 +75,19 @@ steps:
   step's `files`), `folder` and `path` (the stored message). The owner creates the address in
   Manage; uploads there run it by hand.
 - `manual: {table}` — a "Run <title>" action on a record of `table`; also how to try an automation.
+- `team_run: {table, outcomes?}` — after an agent team's assignment on a record of `table` ends,
+  one run with that record as `trigger.record`. `outcomes` (default all) picks the ends:
+  `committed`, `not_finished`, `failed`, `cancelled`. `trigger.team_run` holds `team`,
+  `team_label`, `outcome`, `note` (why it ended), `changes`, `team_run_id`, `started_at` and
+  `finished_at`. Use it to put the app's own records right when a team didn't finish, such as
+  marking the work it left pending as blocked with `trigger.team_run.note`. Procedure runs the
+  team prepared and left open are cancelled by the platform. A test run reads a made-up end:
+  the first listed outcome.
 
 ## Bindings
 
 `{bind: <path>, fallback?}`. Roots: `trigger.record.*`, `trigger.previous.*`, `trigger.message.*`,
+`trigger.team_run.*`,
 `step.<id>.*` (a step guaranteed to have run before), `item`, `item.*` and `index` inside
 `for_each`, `lane.<lane>.<step>.*` only in a `parallel` block's `outputs`, and `system.nowIso`,
 `system.nowLocal`, `system.automationId`, `system.runId`. Validation rejects a path that names a

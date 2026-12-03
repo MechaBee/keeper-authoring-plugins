@@ -3,6 +3,14 @@
 All notable changes to the MechaBee Keeper plugins are documented here. Entries without a plugin
 name in the heading are Keeper App Author releases.
 
+## Keeper App Author 1.29.1 - 2026-12-03
+
+- Issue Tracker example: the Issues view's AI menu has a new **File an issue in this project**
+  prompt (`text_templates/file-issue-prompt.txt`) once a project is picked in the Project filter.
+  Paste it into a Claude Code or Codex session connected to MechaBee, then describe what to
+  record. The agent checks for duplicates and files the issue through the `file_issue` procedure.
+  The "Working on issues" guide explains it.
+
 ## Keeper App Author 1.29.0 - 2026-12-03
 
 - New **Supported icons** list in `reference/views/navigation.md`: the lucide names Keeper draws in

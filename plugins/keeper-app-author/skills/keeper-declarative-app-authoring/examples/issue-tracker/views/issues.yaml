@@ -36,6 +36,22 @@ actions:
       agent: {bind: context.agentId}
       workspace: {bind: context.workspaceId}
       app: {bind: context.appId}
+  # A prompt to file an issue in the project the list is filtered to.
+  - id: file_issue_prompt
+    kind: copy_text
+    label: File an issue in this project
+    template: file-issue-prompt
+    agent: true
+    description: Paste into a Claude Code or Codex session connected to MechaBee, then describe the problem or the work to record.
+    values:
+      agent: {bind: context.agentId}
+      workspace: {bind: context.workspaceId}
+      app: {bind: context.appId}
+      project_id: {bind: state.project_id}
+      project_key: {bind: source.selected_project.record.key}
+      project_name: {bind: source.selected_project.record.name}
+    visible_when:
+      - {bind: state.project_id, operator: is_not_empty}
 filters:
   - id: search
     kind: state_input
@@ -110,6 +126,12 @@ data_sources:
     kind: table
     table: projects
     sort: {field: name, direction: asc}
+  # The project the list is filtered to, named by the file-an-issue prompt.
+  selected_project:
+    kind: record
+    table: projects
+    id: {bind: state.project_id}
+    refresh_on: [state.project_id]
   members:
     kind: table
     table: members

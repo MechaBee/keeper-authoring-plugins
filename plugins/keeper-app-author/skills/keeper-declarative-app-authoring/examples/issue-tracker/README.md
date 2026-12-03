@@ -7,7 +7,7 @@ JSONL storage; the manifest omits `storage`.
 
 | View | For | Built from |
 | --- | --- | --- |
-| [Issues](views/issues.yaml) (default) | Everyone | `record_table` over a projection; Open/Closed filters, search and CSV export; Type and wrapping Created by columns by default; **Copy prompt for your agent** button |
+| [Issues](views/issues.yaml) (default) | Everyone | `record_table` over a projection; Open/Closed filters, search and CSV export; Type and wrapping Created by columns by default; **Copy prompt for your agent** and, with a project selected, **File an issue in this project** in the AI menu |
 | [Issue](views/issue.yaml) (hidden, `?issueId=`) | Everyone | Editable `record_detail`; a line saying what an agent is doing now or why it stopped; Conversation and Agent runs tabs (each run's summary, including why a team stopped); two-column details with Change type and Move on board dialogs; sub-issue and link lists; state-aware Close/Reopen |
 | [Board](views/board.yaml) | Everyone | `record_board` per project: saved rank, WIP limit, facets, side-pane detail, and movement activity |
 | [My work](views/my_work.yaml) | Everyone | Tabs: assigned to me, opened by me, open issues nobody owns |
@@ -112,7 +112,10 @@ requirements for other apps.
   commit. `app_view_read` returns every data source of a view, so the agent views load only what
   an agent uses: `agent_issues` and `agent_queue` carry no member directory (reference labels
   resolve without it), and the issue view adds its project for context. **Copy prompt for your
-  agent** on Issues (`text_templates/issues-prompt.txt`) hands a person's agent that map.
+  agent** on Issues (`text_templates/issues-prompt.txt`) hands a person's agent that map. With
+  a project selected, **File an issue in this project** (`text_templates/file-issue-prompt.txt`,
+  with a `selected_project` record source for its key and name) hands it the one job of filing
+  there through `file_issue`.
 - **A filed issue is traced on its origin.** Under `related_resource_grant`, activity and link
   rows can't be written for an issue created in the same transaction, so `file_issue` writes no
   event or link on the new issue: the issue it follows up gets an Agent event naming it, and the

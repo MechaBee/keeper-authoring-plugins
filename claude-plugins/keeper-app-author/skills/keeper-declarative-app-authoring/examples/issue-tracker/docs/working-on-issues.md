@@ -51,6 +51,11 @@ To get your agent started, select **Copy prompt for your agent** on **Issues** a
 your agent session, then add what you need. The prompt tells the agent how to find and read issues
 here and which procedures change them.
 
+To record something as a new issue, pick the project in the **Project** filter on **Issues**,
+select **File an issue in this project** and paste it into your agent session, then describe the
+problem or the work. The agent checks the project's open issues first, files the issue and tells
+you its reference.
+
 To hand an issue you work yourself to your agent, select **Copy prompt to work on it** on the
 issue and paste it into your agent session. The agent reads the issue, posts an update before it
 changes anything and another when the work is ready for review, and reports the fix once you tell
