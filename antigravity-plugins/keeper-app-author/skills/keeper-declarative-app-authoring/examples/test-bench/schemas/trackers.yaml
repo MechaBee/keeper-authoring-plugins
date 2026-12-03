@@ -1,0 +1,23 @@
+table: trackers
+version: 2
+primaryKey: id
+idPrefix: trk
+displayField: name
+# Where the tickets scenarios come from live, and how to file new ones.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: name, type: text, label: Name, required: true}
+  - id: kind
+    type: select
+    label: Kind
+    required: true
+    options:
+      - {value: github, label: GitHub repository}
+      - {value: github_project, label: GitHub project}
+      - {value: keeper_app, label: Keeper issue app}
+  - {id: location, type: text, label: Location, required: true, helpText: "owner/repo for GitHub, the project URL, or the Keeper app id."}
+  - {id: url, type: text, label: Link}
+  - {id: conventions, type: textarea, label: Conventions, contentFormat: markdown, helpText: "Labels, title style, what a bug report must contain, who triages."}

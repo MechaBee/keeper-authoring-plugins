@@ -1,0 +1,37 @@
+id: record_results
+title: Record task results
+description: "Use when you ran the scenarios of a Test Bench task (yours to run when the task is Queued or In progress and set to An agent) and need to record what happened. Before preparing, know the task id (tasks view), your agent name and the build you tested. Fills the task's pending runs, one per scenario, and updates the task's counts and each scenario's last result. A scenario with no pending run can't be recorded: a person adds a new attempt with Run again."
+kind: task
+exposure: {mcp: true, delegable: true}
+allowed_roles: [editor, developer, admin]
+input:
+  - {id: task_id, type: reference, label: Task, referenceTable: tasks, required: true}
+  - {id: agent, type: text, label: Agent, required: true, helpText: "For example Claude Code."}
+  - {id: build_ref, type: text, label: Build, helpText: "Release, branch or commit you tested."}
+target: {table: tasks, id: {bind: input.task_id}}
+context:
+  task:
+    kind: record
+    table: tasks
+    id: {bind: input.task_id}
+    fields: [title, environment_id, build_ref, instructions, status]
+    label: The task
+  pending:
+    kind: table
+    table: runs
+    filter: {task_id: {bind: input.task_id}, result: pending}
+    fields: [title, scenario_id, attempt]
+    sort: {field: title, direction: asc}
+    limit: 500
+    label: Pending runs of the task
+guide: ai/record-results.md
+executor: {kind: agent}
+output:
+  records:
+    runs:
+      table: runs
+      many: true
+      max: 100
+      fields: [scenario_id, result, step_results, notes, evidence, issue_url]
+commit: {mode: on_result, workflow: commit_results}
+limits: {timeout_s: 3600}

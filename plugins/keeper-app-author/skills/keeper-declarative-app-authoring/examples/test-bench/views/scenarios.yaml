@@ -1,0 +1,173 @@
+view:
+  id: scenarios
+  title: Scenarios
+  description: Every UI test scenario with its latest result. Pick some and run them on an environment.
+exposure: {mcp: true}
+nav:
+  group: {id: define, label: What to test, order: 1}
+  order: 10
+  icon: list-checks
+state:
+  status: ready
+  area: null
+  module_id: null
+  last_result: null
+route_state:
+  status: {route: status, mode: sync}
+  area: {route: area, mode: sync}
+  module_id: {route: module, mode: sync}
+  last_result: {route: result, mode: sync}
+actions:
+  - {id: run_selected, kind: action_set, data_source: run_selected_action}
+  - {id: new_scenario, kind: action_set, data_source: new_scenario_action}
+  - id: draft_prompt
+    kind: copy_text
+    label: Draft with an agent
+    template: draft-scenarios-prompt
+    agent: true
+    description: Paste into a Claude Code session connected to MechaBee, with the ticket link, to draft scenarios here.
+    values:
+      agent: {bind: context.agentId}
+      workspace: {bind: context.workspaceId}
+      app: {bind: context.appId}
+    appearance: secondary
+filters:
+  - id: status
+    kind: state_select
+    label: Status
+    state_key: status
+    options_source: status_options
+    value_field: value
+    label_field: label
+    clearable: true
+    clear_label: Any status
+  - id: area
+    kind: state_select
+    label: Area
+    state_key: area
+    options_source: area_options
+    value_field: value
+    label_field: label
+    clearable: true
+    clear_label: All areas
+  - id: module
+    kind: state_select
+    label: Module
+    state_key: module_id
+    options_source: modules
+    value_field: id
+    label_field: name
+    clearable: true
+    clear_label: All modules
+  - id: result
+    kind: state_select
+    label: Last result
+    state_key: last_result
+    options_source: result_options
+    value_field: value
+    label_field: label
+    clearable: true
+    clear_label: Any result
+data_sources:
+  status_options:
+    kind: table
+    table: filter_options
+    filter: {kind: scenario_status}
+    sort: {field: position, direction: asc}
+  area_options:
+    kind: table
+    table: filter_options
+    filter: {kind: area}
+    sort: {field: position, direction: asc}
+  result_options:
+    kind: table
+    table: filter_options
+    filter: {kind: result}
+    sort: {field: position, direction: asc}
+  modules:
+    kind: table
+    table: modules
+    sort: {field: name, direction: asc}
+  features:
+    kind: table
+    table: features
+  environments:
+    kind: table
+    table: environments
+  scenarios:
+    kind: table
+    table: scenarios
+    where:
+      all:
+        - {field: status, op: equals, value: {bind: state.status}, when_empty: ignore}
+        - {field: area, op: equals, value: {bind: state.area}, when_empty: ignore}
+        - {field: module_id, op: equals, value: {bind: state.module_id}, when_empty: ignore}
+        - {field: last_result, op: equals, value: {bind: state.last_result}, when_empty: ignore}
+    sort: {field: code, direction: asc}
+    limit: 2000
+    refresh_on: [state.status, state.area, state.module_id, state.last_result]
+  run_selected_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: start_task
+      label: Run selected
+      input__source: selected
+      input__area: {bind: state.area, fallback: null}
+      input__module_id: {bind: state.module_id, fallback: null}
+    action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, for_tester, team]}
+    refresh_on: [state.area, state.module_id]
+    on_success:
+      - type: navigate
+        viewId: task
+        query:
+          taskId: {bind: action.result.id}
+  new_scenario_action:
+    kind: provider_resource
+    provider: workspace
+    resource: record_create_action
+    params:
+      table: scenarios
+      label: New scenario
+      fields: code,title,area,module_id,feature_id,status,priority,objective,preconditions,key_values,steps,human_only,ticket_url,tracker_id
+      field__area: {bind: state.area, fallback: null}
+      field__module_id: {bind: state.module_id, fallback: null}
+    refresh_on: [state.area, state.module_id]
+    on_success:
+      - type: navigate
+        viewId: scenario
+        query:
+          scenarioId: {bind: action.result.id}
+components:
+  scenario_table:
+    kind: record_table
+    title: Scenarios
+    show_title: false
+    data_source: scenarios
+    group_by:
+      - {field: area, summary: none}
+    columns:
+      - {field: code, label: Code, width: narrow, hideable: false}
+      - {field: title, label: Scenario, width: wide, wrap: true, hideable: false}
+      - {field: module_id, label: Module, width: narrow, empty_text: All}
+      - {field: feature_id, label: Feature, empty_text: "", hidden: true}
+      - {field: status, label: Status, width: narrow}
+      - {field: priority, label: Priority, width: narrow, empty_text: ""}
+      - {field: last_result, label: Last result, width: narrow, empty_text: Never run}
+      - {field: last_environment_id, label: Where, width: narrow, empty_text: ""}
+      - {field: last_run_at, label: Last run, width: narrow, empty_text: ""}
+      - {field: last_runner, label: By, width: narrow, empty_text: "", hidden: true}
+      - {field: ticket_url, label: Ticket, empty_text: "", hidden: true}
+    search: {enabled: true, placeholder: Search scenarios, fields: [code, title, objective, steps, key_values]}
+    sort: {enabled: true, default: {field: code, direction: asc}}
+    column_visibility: {enabled: true}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: scenario
+        query:
+          scenarioId: {bind: record.id}
+    empty_message: No scenarios here. Add one, or ask an agent to draft them from a ticket.
+layout:
+  component: scenario_table

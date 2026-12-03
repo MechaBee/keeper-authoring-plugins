@@ -1,0 +1,104 @@
+view:
+  id: tasks
+  title: Tasks
+  description: Every run of a suite, a scenario or a selection, on one environment, and how far it got.
+exposure: {mcp: true}
+nav:
+  group: {id: run, label: Running, order: 2}
+  order: 30
+  icon: clipboard-list
+state:
+  environment_id: null
+  assignee_kind: null
+route_state:
+  environment_id: {route: environment, mode: sync}
+  assignee_kind: {route: for, mode: sync}
+actions:
+  - id: queue_prompt
+    kind: copy_text
+    label: Work the queue
+    template: work-queue-prompt
+    agent: true
+    description: Paste into a Claude Code session connected to MechaBee and the environment, to pick up the tasks waiting for an agent.
+    values:
+      agent: {bind: context.agentId}
+      workspace: {bind: context.workspaceId}
+      app: {bind: context.appId}
+    appearance: secondary
+filters:
+  - id: environment
+    kind: state_select
+    label: Environment
+    state_key: environment_id
+    options_source: environments
+    value_field: id
+    label_field: name
+    clearable: true
+    clear_label: All environments
+  - id: for
+    kind: state_select
+    label: Run by
+    state_key: assignee_kind
+    options_source: assignee_options
+    value_field: value
+    label_field: label
+    clearable: true
+    clear_label: Agents and people
+data_sources:
+  environments:
+    kind: table
+    table: environments
+    sort: {field: name, direction: asc}
+  assignee_options:
+    kind: table
+    table: filter_options
+    filter: {kind: assignee}
+    sort: {field: position, direction: asc}
+  profiles:
+    kind: table
+    table: member_profiles
+  suites:
+    kind: table
+    table: suites
+  tasks:
+    kind: table
+    table: tasks
+    where:
+      all:
+        - {field: environment_id, op: equals, value: {bind: state.environment_id}, when_empty: ignore}
+        - {field: assignee_kind, op: equals, value: {bind: state.assignee_kind}, when_empty: ignore}
+    sort: {field: created_at, direction: desc}
+    limit: 500
+    refresh_on: [state.environment_id, state.assignee_kind]
+components:
+  board:
+    kind: record_board
+    title: Tasks
+    show_title: false
+    table: tasks
+    data_source: tasks
+    group_by:
+      field: status
+    groups:
+      - {value: queued, label: Queued}
+      - {value: in_progress, label: In progress, color: "#0ea5e9"}
+      - {value: done, label: Done, color: "#10b981", done: true}
+      - {value: cancelled, label: Cancelled, color: "#94a3b8", done: true}
+    card:
+      title_field: title
+      meta_fields: [environment_id, assignee_kind]
+      signals:
+        - {field: pending_count, kind: count, label: Pending}
+        - {field: passed_count, kind: count, label: Passed}
+        - {field: failed_count, kind: count, label: Failed}
+        - {field: blocked_count, kind: count, label: Blocked}
+        - {field: assignee_profile_id, kind: avatar, label: Person}
+    search: {enabled: true, placeholder: Search tasks, fields: [title, build_ref, instructions]}
+    on_card_click:
+      - type: navigate
+        viewId: task
+        query:
+          taskId: {bind: record.id}
+    empty_message: No tasks yet. Run a suite, a scenario or a selection of scenarios to start one.
+layout:
+  component: board

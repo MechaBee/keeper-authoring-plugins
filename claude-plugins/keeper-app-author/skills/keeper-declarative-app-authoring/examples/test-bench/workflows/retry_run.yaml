@@ -1,0 +1,91 @@
+id: retry_run
+title: Run again
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: A new pending attempt was added.
+invalidate: "*"
+input_fields:
+  - {id: task_id, type: reference, label: Task, referenceTable: tasks, required: true}
+  - id: run_id
+    type: reference
+    label: Scenario
+    referenceTable: runs
+    required: true
+    reference_filters:
+      - {record_field: task_id, value_field: task_id, when_empty: none}
+    helpText: "Pick any attempt of the scenario. Its results stay; the new attempt starts pending."
+  - {id: build_ref, type: text, label: Build, helpText: "When the new attempt tests a newer build."}
+steps:
+  - id: run
+    kind: get_record
+    table: runs
+    record_id: {bind: input.run_id}
+  - id: task
+    kind: get_record
+    table: tasks
+    record_id: {bind: input.task_id}
+  - id: task_runs
+    kind: collect_records
+    table: runs
+    filter: {task_id: {bind: input.task_id}}
+    maxRecords: 5000
+  - id: scenario
+    kind: get_record
+    table: scenarios
+    record_id: {bind: step.run.scenario_id}
+  - id: plan
+    kind: script
+    input:
+      run: {bind: step.run, fallback: null}
+      task: {bind: step.task, fallback: null}
+      task_runs: {bind: step.task_runs}
+      scenario: {bind: step.scenario, fallback: null}
+      build_ref: {bind: input.build_ref, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      // Latest attempt of each scenario decides the task's counts and status.
+      function taskTally(task, runs, now) {
+        const latest = new Map();
+        for (const r of runs) {
+          const old = latest.get(r.scenario_id);
+          if (!old || Number(r.attempt) > Number(old.attempt)) latest.set(r.scenario_id, r);
+        }
+        const c = {pending: 0, passed: 0, failed: 0, blocked: 0, skipped: 0};
+        for (const r of latest.values()) c[r.result] = (c[r.result] || 0) + 1;
+        const n = latest.size;
+        const recorded = n - c.pending;
+        let status = n && !c.pending ? "done" : (recorded ? "in_progress" : "queued");
+        if (task.status === "cancelled") status = "cancelled";
+        const rest = ["failed", "blocked", "skipped", "pending"].filter((k) => c[k]).map((k) => c[k] + " " + k);
+        return {
+          scenario_count: n, pending_count: c.pending, passed_count: c.passed, failed_count: c.failed,
+          blocked_count: c.blocked, skipped_count: c.skipped, status,
+          summary: c.passed + " of " + n + " passed" + (rest.length ? "; " + rest.join(", ") : "") + ".",
+          completed_at: status === "done" ? (task.status === "done" && task.completed_at ? task.completed_at : now) : (status === "cancelled" ? task.completed_at || now : null),
+        };
+      }
+      const t = input.task;
+      const run = input.run;
+      if (!t) helpers.inputError("task_id", "That task no longer exists.");
+      if (!run || run.task_id !== t.id) helpers.inputError("run_id", "Choose a scenario of this task.");
+      if (t.status === "cancelled") helpers.actionError("This task is cancelled. Reopen it first.");
+      const mine = input.task_runs.filter((r) => r.scenario_id === run.scenario_id);
+      if (mine.some((r) => r.result === "pending")) helpers.inputError("run_id", "This scenario already has a pending attempt. Record its result instead.");
+      const attempt = Math.max(0, ...mine.map((r) => Number(r.attempt) || 0)) + 1;
+      const code = input.scenario ? input.scenario.code : run.title.split(" · ")[0];
+      const fresh = {
+        title: code + " · attempt " + attempt, task_id: t.id, scenario_id: run.scenario_id,
+        environment_id: t.environment_id, attempt, result: "pending",
+        build_ref: input.build_ref || t.build_ref || null,
+      };
+      return {run: fresh, task: taskTally(t, input.task_runs.concat([fresh]), input.now)};
+  - id: create
+    kind: create_record
+    table: runs
+    values_from: {bind: step.plan.run}
+  - id: update_task
+    kind: update_record
+    table: tasks
+    record_id: {bind: input.task_id}
+    values_from: {bind: step.plan.task}
+result: {step: create}

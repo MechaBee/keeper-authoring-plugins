@@ -1,0 +1,53 @@
+view:
+  id: start
+  title: Start here
+  description: The common jobs, step by step, and the tasks waiting for an agent.
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 1
+  icon: wand-sparkles
+data_sources:
+  environments:
+    kind: table
+    table: environments
+  waiting_tasks:
+    kind: table
+    table: tasks
+    filter: {status: queued, assignee_kind: agent}
+    sort: {field: created_at, direction: desc}
+    limit: 20
+components:
+  flows:
+    kind: toolbar
+    title: What do you want to do?
+    description: Each flow walks you through it. Nothing is saved until the last step.
+    presentation: {variant: cards}
+    items:
+      - {id: add, kind: link, label: Add a scenario, viewId: add_scenario}
+      - {id: run, kind: link, label: Run tests, viewId: run_tests}
+      - {id: delegate, kind: link, label: Delegate to a Tester team, viewId: delegate}
+      - {id: scenarios, kind: link, label: Browse scenarios, viewId: scenarios, description: "Every scenario with its latest result."}
+      - {id: tasks, kind: link, label: See tasks, viewId: tasks, description: "Queued, running and finished tasks with their counts."}
+  waiting:
+    kind: record_table
+    title: Waiting for an agent
+    description: Queued tasks set to An agent that nobody has started. Open one to hand it to a Tester team from its AI menu, or copy Work with an agent.
+    data_source: waiting_tasks
+    columns:
+      - {field: title, label: Task, width: wide, wrap: true}
+      - {field: environment_id, label: Environment, width: narrow}
+      - {field: pending_count, label: Pending, width: narrow, align: right, empty_text: "0"}
+      - {field: created_at, label: Started, width: narrow}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: task
+        query:
+          taskId: {bind: record.id}
+    empty_message: Nothing is waiting for an agent.
+layout:
+  kind: stack
+  gap: lg
+  children:
+    - component: flows
+    - component: waiting

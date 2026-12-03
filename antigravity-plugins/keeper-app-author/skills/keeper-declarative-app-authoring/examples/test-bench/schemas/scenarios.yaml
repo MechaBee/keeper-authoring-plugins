@@ -1,0 +1,83 @@
+table: scenarios
+version: 2
+primaryKey: id
+idPrefix: scn
+displayField: title
+referenceLabelTemplate: "${code} · ${title}"
+# What to test: one flow with its steps and expected results. Running it happens in tasks.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+  channels:
+    direct:
+      operations: [create, update]
+    workflow:
+      operations: [create, update, delete]
+      workflowIds: [add_scenario, record_result, delete_scenario, delete_run]
+    agent:
+      operations: [create, update]
+      taskIds: [draft_scenarios, record_results]
+validationPolicy:
+  unique:
+    - {fields: [code], message: Another scenario already uses this code.}
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: code, type: text, label: Code, required: true, helpText: "Short and stable, for example WEB-CHECKOUT-02. Runs and agents refer to it."}
+  - {id: title, type: text, label: Title, required: true}
+  - id: area
+    type: select
+    label: Area
+    required: true
+    options:
+      - {value: web, label: Web app}
+      - {value: mobile, label: Mobile app}
+      - {value: api, label: API}
+      - {value: back_office, label: Back office}
+      - {value: integrations, label: Integrations}
+      - {value: other, label: Other}
+  - {id: module_id, type: reference, label: Module, referenceTable: modules, helpText: "Leave empty when the scenario covers every module of the area, for example sign-in."}
+  - {id: feature_id, type: reference, label: Feature, referenceTable: features, helpText: "Only when the scenario tests one feature."}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    default: draft
+    options:
+      - {value: draft, label: Draft}
+      - {value: ready, label: Ready}
+      - {value: retired, label: Retired}
+  - id: priority
+    type: select
+    label: Priority
+    options:
+      - {value: smoke, label: Smoke}
+      - {value: regression, label: Regression}
+      - {value: edge, label: Edge case}
+  - {id: objective, type: textarea, label: Objective, required: true, contentFormat: markdown, helpText: "What this scenario proves, in one or two sentences."}
+  - {id: preconditions, type: textarea, label: Preconditions, contentFormat: markdown, helpText: "What must be true before starting: data, sign-in, a fresh session."}
+  - {id: key_values, type: textarea, label: Key field values, contentFormat: markdown, helpText: "One per line: field label (state path) = value."}
+  - {id: steps, type: textarea, label: Steps and expected results, required: true, contentFormat: markdown, helpText: "Numbered steps, each with what should happen: 1. Do this → Expect that."}
+  - {id: human_only, type: textarea, label: Needs a person, contentFormat: markdown, helpText: "Steps an agent must not do alone: payments, one-time codes, submits that use up real data."}
+  - {id: ticket_url, type: text, label: Ticket, helpText: "The issue or pull request this scenario covers."}
+  - {id: tracker_id, type: reference, label: Tracker, referenceTable: trackers}
+  - id: last_result
+    type: select
+    label: Last result
+    workflowOnly: true
+    options:
+      - {value: passed, label: Passed}
+      - {value: failed, label: Failed}
+      - {value: blocked, label: Blocked}
+      - {value: skipped, label: Skipped}
+  - {id: last_run_at, type: datetime, label: Last run, workflowOnly: true}
+  - {id: last_runner, type: text, label: Last runner, workflowOnly: true}
+  - {id: last_environment_id, type: reference, label: Last environment, referenceTable: environments, workflowOnly: true}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}
+  - {id: updated_at, type: datetime, label: Updated, readonly: true, computed: {kind: now, on: always, format: datetime}}
+relations:
+  - field: module_id
+    references: {table: modules, field: id}
+    onDelete: block
+  - field: feature_id
+    references: {table: features, field: id}
+    onDelete: block

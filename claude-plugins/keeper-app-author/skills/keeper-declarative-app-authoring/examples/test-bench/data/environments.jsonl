@@ -1,0 +1,2 @@
+{"id": "env_staging", "name": "Staging", "kind": "staging", "base_url": "https://staging.example.com", "how_to_reach": "Deployed from the main branch. Sign in with the shared test account from your team's password manager. Card payments run in the provider's test mode.", "active": true}
+{"id": "env_local", "name": "Developer machine", "kind": "local", "how_to_reach": "Start the app locally with seeded test data before the task, on the port your project uses.", "active": true}

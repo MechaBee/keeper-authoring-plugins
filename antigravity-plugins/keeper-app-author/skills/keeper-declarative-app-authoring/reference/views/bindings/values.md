@@ -9,7 +9,9 @@ fallback: ""
 
 Standard sites allow `state.*`, `route.*`, `source.*`, and `context.*`. Row/card actions and
 `record_form.on_success` also allow `record.*`. Provider follow-ups also allow
-`action.result.*`. App-agent descriptors use only `input.*`, `result.*`, and `system.nowIso`.
+`action.result.*` (the previous action's result) and `action.input.<id>` (an input the person
+submitted in the dialog that started the chain, at any depth of `on_success` / `on_error`).
+`action.input.<id>` must name one of that dialog's inputs. App-agent descriptors use only `input.*`, `result.*`, and `system.nowIso`.
 Workflow descriptors use only `input.*`, `step.*`, and the workflow `system.*` bindings
 `system.nowIso`, `system.nowLocal`, `system.actorUserId`, `system.actorEmail`, `system.appRole`,
 `system.workspaceAccessMode`, and `system.workflowId`; the `system.actor*` bindings resolve only

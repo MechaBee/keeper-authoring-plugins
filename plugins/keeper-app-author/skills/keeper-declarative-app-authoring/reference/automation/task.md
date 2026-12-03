@@ -272,6 +272,12 @@ never changes the app's definition or members. Keeper lists every change it made
 record's header and in the person's inbox notice. Prefer this for open-ended work on a record
 (research an item, tidy a milestone); keep a procedure for a fixed form with a checked result.
 
+A workflow can also create a record and give it to a team in one dialog: a
+`start_agent_team_assignment` follow-up with a fixed `team`, or the team the person picks in an
+[`agent_team` input](../schema/fields.md#choose-an-agent-team-agent_team-workflow-inputs-only)
+(`team: {bind: action.input.team}`). See
+[handing the saved record to a team](../views/providers/workspace.md#handing-the-saved-record-to-a-team).
+
 ### Hand a procedure to a team
 
 People hand a procedure over from a view: declare an `agent_task_action` source with a `team` and list it

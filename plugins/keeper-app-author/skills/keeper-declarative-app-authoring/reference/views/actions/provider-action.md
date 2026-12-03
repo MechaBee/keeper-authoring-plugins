@@ -15,6 +15,6 @@
 ```
 
 Required: documented `provider` and `action`. Optional flat primitive/bound `params`, `on_success`,
-and `on_error`. Follow-ups may bind `action.result.*`; record-triggered actions also retain
-`record.*`. Prefer provider-generated action sets for complex inputs, previews, confirmations, and
+and `on_error`. Follow-ups may bind `action.result.*` and `action.input.<id>` (an input of the
+dialog that started the action); record-triggered actions also retain `record.*`. Prefer provider-generated action sets for complex inputs, previews, confirmations, and
 permission-aware disabled states.

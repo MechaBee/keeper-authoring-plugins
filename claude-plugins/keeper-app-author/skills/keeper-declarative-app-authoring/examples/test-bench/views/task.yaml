@@ -1,0 +1,204 @@
+view:
+  id: task
+  title: Task
+exposure: {mcp: true}
+nav:
+  visible: false
+state:
+  task_id: null
+  selected_run_id: null
+route_state:
+  task_id: {route: taskId, mode: sync}
+actions:
+  - id: work_prompt
+    kind: copy_text
+    label: Work with an agent
+    template: work-task-prompt
+    agent: true
+    description: Paste into a Claude Code session connected to MechaBee and the environment, to run this task's pending scenarios and record the results.
+    values:
+      task_id: {bind: state.task_id}
+      task_title: {bind: source.task.record.title}
+      agent: {bind: context.agentId}
+      workspace: {bind: context.workspaceId}
+      app: {bind: context.appId}
+    visible_when:
+      - {bind: source.task.record.status, operator: not_equals, value: cancelled}
+    appearance: secondary
+data_sources:
+  task:
+    kind: record
+    table: tasks
+    id: {bind: state.task_id}
+    refresh_on: [state.task_id]
+  environments:
+    kind: table
+    table: environments
+  profiles:
+    kind: table
+    table: member_profiles
+  suites:
+    kind: table
+    table: suites
+  scenarios:
+    kind: table
+    table: scenarios
+    limit: 2000
+  runs:
+    kind: table
+    table: runs
+    filter: {task_id: {bind: state.task_id}}
+    sort: {field: title, direction: asc}
+    limit: 1000
+    refresh_on: [state.task_id]
+  selected_run:
+    kind: record
+    table: runs
+    id: {bind: state.selected_run_id}
+    refresh_on: [state.selected_run_id]
+  delete_run_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: delete_run
+      label: Delete run
+      input__run_id: {bind: state.selected_run_id}
+    action_dialog: {preview: false}
+    refresh_on: [state.selected_run_id]
+    on_success:
+      - {type: refresh, data_sources: [task, runs]}
+  record_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: record_result
+      label: Record a result
+      input__task_id: {bind: state.task_id}
+    action_dialog: {preview: false, hidden_inputs: [task_id]}
+    refresh_on: [state.task_id]
+    on_success:
+      - {type: refresh, data_sources: [task, runs]}
+  retry_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: retry_run
+      label: Run again
+      input__task_id: {bind: state.task_id}
+    action_dialog: {preview: false, hidden_inputs: [task_id]}
+    refresh_on: [state.task_id]
+    on_success:
+      - {type: refresh, data_sources: [task, runs]}
+  status_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: set_task_status
+      label: Cancel or reopen
+      input__task_id: {bind: state.task_id}
+    action_dialog: {preview: false, hidden_inputs: [task_id]}
+    refresh_on: [state.task_id]
+    on_success:
+      - {type: refresh, data_sources: [task]}
+components:
+  heading:
+    kind: record_detail
+    table: tasks
+    data_source: task
+    mode: editable
+    save_mode: autosave
+    show_primary_key: false
+    empty_message: This task doesn't exist.
+    actions_source: [record_action, retry_action, status_action]
+    actions:
+      - id: delete_task
+        label: Delete task
+        appearance: destructive
+        confirm: "Delete this task with all its runs? Scenarios keep their last result. This cannot be undone."
+        action:
+          type: provider_action
+          provider: workspace
+          action: delete_record
+          params:
+            table: tasks
+            recordId: {bind: record.id}
+            mode: cascade
+          on_success:
+            - {type: navigate, viewId: tasks}
+    header:
+      title_field: {field: title, mode: edit, ui: {edit_flow: click_to_edit}}
+      meta_fields:
+        - {field: status, mode: display, ui: {variant: badge, show_label: false}}
+        - {field: environment_id, mode: display}
+        - {field: assignee_kind, mode: display}
+        - {field: assignee_profile_id, mode: display, ui: {show_label: false, empty_text: ""}}
+    sections:
+      - id: tally
+        columns: 3
+        fields:
+          - {field: scenario_count, mode: display, ui: {empty_text: "0"}}
+          - {field: pending_count, mode: display, ui: {empty_text: "0"}}
+          - {field: passed_count, mode: display, ui: {empty_text: "0"}}
+          - {field: failed_count, mode: display, ui: {empty_text: "0"}}
+          - {field: blocked_count, mode: display, ui: {empty_text: "0"}}
+          - {field: skipped_count, mode: display, ui: {empty_text: "0"}}
+      - id: brief
+        columns: 2
+        fields:
+          - {field: source, mode: display}
+          - {field: suite_id, mode: display, ui: {variant: reference_link, reference_link: {detail_view: suite, query_param: suiteId}, empty_text: "–"}}
+          - {field: build_ref, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: created_by_profile_id, mode: display, ui: {empty_text: "–"}}
+          - {field: completed_at, mode: display, ui: {empty_text: Not yet}}
+      - id: text
+        fields:
+          - {field: summary, mode: display, ui: {variant: markdown, width: full, empty_text: No results yet.}}
+          - {field: instructions, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: None}}
+  run_table:
+    kind: record_table
+    title: Runs
+    data_source: runs
+    columns:
+      - {field: title, label: Scenario and attempt, width: wide, wrap: true, hideable: false}
+      - {field: result, label: Result, width: narrow, hideable: false}
+      - {field: runner, label: By, wrap: true, empty_text: ""}
+      - {field: ran_at, label: Ran, width: narrow, empty_text: ""}
+      - {field: step_results, label: Step results, wrap: true, empty_text: "", hidden: true}
+    column_visibility: {enabled: true}
+    density: compact
+    selection: {state_key: selected_run_id, desktop: split, mobile: page, persist: false, reconcile: clear}
+    detail:
+      table: runs
+      data_source: selected_run
+      actions_source: [delete_run_action]
+      title: Run
+      mode: read_only
+      show_primary_key: false
+      sections:
+        - id: run
+          columns: 2
+          fields:
+            - {field: scenario_id, mode: display, ui: {variant: reference_link, reference_link: {detail_view: scenario, query_param: scenarioId}, width: full}}
+            - {field: result, mode: display, ui: {variant: badge}}
+            - {field: attempt, mode: display}
+            - {field: ran_at, mode: display, ui: {empty_text: Not yet}}
+            - {field: environment_id, mode: display}
+            - {field: runner, mode: display, ui: {empty_text: "–"}}
+            - {field: build_ref, mode: display, ui: {empty_text: "–"}}
+            - {field: issue_url, mode: display, ui: {empty_text: "–"}}
+        - id: results
+          fields:
+            - {field: step_results, mode: display, ui: {variant: markdown, width: full, empty_text: "–"}}
+            - {field: notes, mode: display, ui: {variant: markdown, width: full, empty_text: "–"}}
+            - {field: evidence, mode: display, ui: {variant: markdown, width: full, empty_text: No evidence attached.}}
+    empty_message: This task has no runs.
+layout:
+  kind: stack
+  gap: md
+  children:
+    - component: heading
+    - component: run_table

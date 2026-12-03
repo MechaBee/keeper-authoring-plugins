@@ -1,0 +1,32 @@
+table: suite_scenarios
+version: 2
+primaryKey: id
+idPrefix: sts
+displayField: title
+# One scenario in one suite. A scenario may be in any number of suites; removing it from a suite
+# deletes only this row.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+  channels:
+    direct:
+      operations: [delete]
+    workflow:
+      operations: [create, delete]
+      workflowIds: [add_to_suite, add_scenarios_to_suite, add_scenario, delete_scenario]
+validationPolicy:
+  unique:
+    - {fields: [suite_id, scenario_id], message: The scenario is already in this suite.}
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: title, type: text, label: Scenario, required: true, helpText: "Its code and title when it was added."}
+  - {id: suite_id, type: reference, label: Suite, referenceTable: suites, required: true}
+  - {id: scenario_id, type: reference, label: Scenario, referenceTable: scenarios, required: true}
+  - {id: added_at, type: datetime, label: Added, readonly: true, computed: {kind: now, on: create, format: datetime}}
+relations:
+  - field: suite_id
+    references: {table: suites, field: id}
+    onDelete: cascade
+  - field: scenario_id
+    references: {table: scenarios, field: id}
+    onDelete: cascade

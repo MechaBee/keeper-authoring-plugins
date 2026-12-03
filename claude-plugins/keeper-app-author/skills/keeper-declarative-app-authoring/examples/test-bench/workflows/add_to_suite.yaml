@@ -1,0 +1,43 @@
+id: add_to_suite
+title: Add to a suite
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Added to the suite.
+invalidate: "*"
+input_fields:
+  - {id: scenario_id, type: reference, label: Scenario, referenceTable: scenarios, required: true}
+  - {id: suite_id, type: reference, label: Suite, referenceTable: suites, required: true, reference_where: {active: true}, input: {no_options_text: "No suites yet. Create one under Suites."}}
+steps:
+  - id: suite
+    kind: get_record
+    table: suites
+    record_id: {bind: input.suite_id}
+  - id: scenario
+    kind: get_record
+    table: scenarios
+    record_id: {bind: input.scenario_id}
+  - id: existing
+    kind: collect_records
+    table: suite_scenarios
+    filter: {suite_id: {bind: input.suite_id}, scenario_id: {bind: input.scenario_id}}
+    maxRecords: 1
+  - id: plan
+    kind: script
+    input:
+      suite: {bind: step.suite, fallback: null}
+      scenario: {bind: step.scenario, fallback: null}
+      existing: {bind: step.existing}
+    code: |
+      if (!input.suite) helpers.inputError("suite_id", "That suite no longer exists.");
+      const s = input.scenario;
+      if (!s) helpers.inputError("scenario_id", "That scenario no longer exists.");
+      if (input.existing.length) helpers.inputError("scenario_id", s.code + " is already in this suite.");
+      return {title: s.code + " · " + s.title};
+  - id: create
+    kind: create_record
+    table: suite_scenarios
+    values_from: {bind: step.plan}
+    values:
+      suite_id: {bind: input.suite_id}
+      scenario_id: {bind: input.scenario_id}
+result: {step: create}

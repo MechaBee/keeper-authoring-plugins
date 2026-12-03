@@ -1,0 +1,130 @@
+id: add_scenario
+title: Add a scenario
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Scenario added.
+invalidate: "*"
+input_fields:
+  - id: area
+    type: select
+    label: Area
+    required: true
+    options:
+      - {value: web, label: Web app}
+      - {value: mobile, label: Mobile app}
+      - {value: api, label: API}
+      - {value: back_office, label: Back office}
+      - {value: integrations, label: Integrations}
+      - {value: other, label: Other}
+  - {id: module_id, type: reference, label: Module, referenceTable: modules, reference_where: {active: true}, helpText: "Leave empty when it covers every module of the area, for example sign-in."}
+  - id: feature_id
+    type: reference
+    label: Feature
+    referenceTable: features
+    reference_where: {active: true}
+    reference_filters:
+      - {record_field: module_id, value_field: module_id, when_empty: all}
+      - {record_field: area, value_field: area, when_empty: all}
+    helpText: "Only when it tests one feature."
+  - {id: suite_id, type: reference, label: Add to suite, referenceTable: suites, reference_where: {active: true}, helpText: "Optional. It runs whenever the suite runs.", input: {no_options_text: "No suites yet. You can add it to one later."}}
+  - {id: code, type: text, label: Code, required: true, input: {placeholder: "WEB-CHECKOUT-03"}, helpText: "Capitals and digits joined by hyphens: area, module, number."}
+  - {id: title, type: text, label: Title, required: true}
+  - id: priority
+    type: select
+    label: Priority
+    options:
+      - {value: smoke, label: Smoke}
+      - {value: regression, label: Regression}
+      - {value: edge, label: Edge case}
+  - {id: objective, type: textarea, label: Objective, required: true, placeholder: "What this scenario proves, in one or two sentences."}
+  - {id: preconditions, type: textarea, label: Preconditions, placeholder: "Fresh session, signed in, specific test data."}
+  - {id: key_values, type: textarea, label: Key field values, placeholder: "Field label (state.path) = value, one per line."}
+  - {id: steps, type: textarea, label: Steps and expected results, required: true, placeholder: "1. Do this → Expect that."}
+  - {id: human_only, type: textarea, label: Needs a person, placeholder: "Payments, one-time codes, submits that use up real data."}
+  - {id: ticket_url, type: text, label: Ticket}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    default: ready
+    options:
+      - {value: ready, label: Ready to run}
+      - {value: draft, label: Draft}
+input_sections:
+  - {id: where, title: Where it belongs, description: "The area and, when it is about one, the module and feature.", fields: [area, module_id, feature_id, suite_id], columns: 1}
+  - {id: what, title: What it proves, fields: [code, title, priority, objective], columns: 1}
+  - {id: how, title: Steps, description: "Someone who has never seen the ticket must be able to run it.", fields: [preconditions, key_values, steps, human_only], columns: 1}
+  - {id: status, title: Status, fields: [ticket_url, status], columns: 1}
+steps:
+  - id: flags
+    kind: script
+    input:
+      feature_id: {bind: input.feature_id, fallback: null}
+      suite_id: {bind: input.suite_id, fallback: null}
+    code: 'return {has_feature: Boolean(input.feature_id), has_suite: Boolean(input.suite_id)};'
+  - id: feature
+    kind: get_record
+    table: features
+    record_id: {bind: input.feature_id}
+    when: {bind: step.flags.has_feature}
+  - id: suite
+    kind: get_record
+    table: suites
+    record_id: {bind: input.suite_id}
+    when: {bind: step.flags.has_suite}
+  - id: plan
+    kind: script
+    input:
+      code: {bind: input.code}
+      area: {bind: input.area}
+      module_id: {bind: input.module_id, fallback: null}
+      feature: {bind: step.feature, fallback: null}
+    code: |
+      const code = String(input.code || "").trim().toUpperCase();
+      if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code)) helpers.inputError("code", "Use capitals and digits joined by hyphens, for example WEB-CHECKOUT-03.");
+      const p = input.feature;
+      if (p && input.module_id && p.module_id !== input.module_id) helpers.inputError("feature_id", "This feature belongs to another module.");
+      if (p && p.area !== input.area) helpers.inputError("feature_id", "This feature is in another area.");
+      return {code, module_id: input.module_id || (p ? p.module_id : null)};
+  - id: create
+    kind: create_record
+    table: scenarios
+    values_from: {bind: step.plan}
+    values:
+      title: {bind: input.title}
+      area: {bind: input.area}
+      feature_id: {bind: input.feature_id, fallback: null}
+      priority: {bind: input.priority, fallback: null}
+      objective: {bind: input.objective}
+      preconditions: {bind: input.preconditions, fallback: null}
+      key_values: {bind: input.key_values, fallback: null}
+      steps: {bind: input.steps}
+      human_only: {bind: input.human_only, fallback: null}
+      ticket_url: {bind: input.ticket_url, fallback: null}
+      status: {bind: input.status}
+  - id: membership
+    kind: script
+    input:
+      suite: {bind: step.suite, fallback: null}
+      has_suite: {bind: step.flags.has_suite}
+      code: {bind: step.plan.code}
+      title: {bind: input.title}
+    code: |
+      if (input.has_suite && !input.suite) helpers.inputError("suite_id", "That suite no longer exists.");
+      return {title: input.code + " · " + input.title};
+  - id: add_to_suite
+    kind: create_record
+    table: suite_scenarios
+    values_from: {bind: step.membership}
+    values:
+      suite_id: {bind: input.suite_id}
+      scenario_id: {bind: step.create.id}
+    when: {bind: step.flags.has_suite}
+  - id: done
+    kind: script
+    input:
+      scenario_id: {bind: step.create.id}
+      suite_id: {bind: input.suite_id, fallback: null}
+      status: {bind: input.status}
+    code: 'return {scenario_id: input.scenario_id, suite_id: input.suite_id, status: input.status};'
+result: {step: done}

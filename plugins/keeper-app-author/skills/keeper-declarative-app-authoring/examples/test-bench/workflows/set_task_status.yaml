@@ -1,0 +1,73 @@
+id: set_task_status
+title: Cancel or reopen
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Task updated.
+invalidate: "*"
+input_fields:
+  - {id: task_id, type: reference, label: Task, referenceTable: tasks, required: true}
+  - id: change
+    type: select
+    label: Change
+    required: true
+    options:
+      - {value: cancel, label: Cancel the task}
+      - {value: reopen, label: Reopen it}
+  - {id: reason, type: textarea, label: Why, placeholder: "For example: staging was redeployed, starting over."}
+steps:
+  - id: task
+    kind: get_record
+    table: tasks
+    record_id: {bind: input.task_id}
+  - id: task_runs
+    kind: collect_records
+    table: runs
+    filter: {task_id: {bind: input.task_id}}
+    maxRecords: 5000
+  - id: plan
+    kind: script
+    input:
+      task: {bind: step.task, fallback: null}
+      task_runs: {bind: step.task_runs}
+      change: {bind: input.change}
+      reason: {bind: input.reason, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      // Latest attempt of each scenario decides the task's counts and status.
+      function taskTally(task, runs, now) {
+        const latest = new Map();
+        for (const r of runs) {
+          const old = latest.get(r.scenario_id);
+          if (!old || Number(r.attempt) > Number(old.attempt)) latest.set(r.scenario_id, r);
+        }
+        const c = {pending: 0, passed: 0, failed: 0, blocked: 0, skipped: 0};
+        for (const r of latest.values()) c[r.result] = (c[r.result] || 0) + 1;
+        const n = latest.size;
+        const recorded = n - c.pending;
+        let status = n && !c.pending ? "done" : (recorded ? "in_progress" : "queued");
+        if (task.status === "cancelled") status = "cancelled";
+        const rest = ["failed", "blocked", "skipped", "pending"].filter((k) => c[k]).map((k) => c[k] + " " + k);
+        return {
+          scenario_count: n, pending_count: c.pending, passed_count: c.passed, failed_count: c.failed,
+          blocked_count: c.blocked, skipped_count: c.skipped, status,
+          summary: c.passed + " of " + n + " passed" + (rest.length ? "; " + rest.join(", ") : "") + ".",
+          completed_at: status === "done" ? (task.status === "done" && task.completed_at ? task.completed_at : now) : (status === "cancelled" ? task.completed_at || now : null),
+        };
+      }
+      const t = input.task;
+      if (!t) helpers.inputError("task_id", "That task no longer exists.");
+      const reason = String(input.reason || "").trim();
+      if (input.change === "cancel") {
+        if (t.status === "cancelled") helpers.inputError("change", "This task is already cancelled.");
+        if (t.status === "done") helpers.inputError("change", "This task is done; there is nothing left to cancel.");
+        return {status: "cancelled", completed_at: input.now,
+          instructions: reason ? [t.instructions, "Cancelled: " + reason].filter(Boolean).join("\n\n") : t.instructions || null};
+      }
+      if (t.status !== "cancelled") helpers.inputError("change", "Only a cancelled task can be reopened.");
+      return taskTally({...t, status: "queued"}, input.task_runs, input.now);
+  - id: update
+    kind: update_record
+    table: tasks
+    record_id: {bind: input.task_id}
+    values_from: {bind: step.plan}
+result: {step: update}

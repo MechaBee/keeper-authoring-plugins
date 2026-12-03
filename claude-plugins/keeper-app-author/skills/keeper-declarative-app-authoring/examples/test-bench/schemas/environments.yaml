@@ -1,0 +1,27 @@
+table: environments
+version: 2
+primaryKey: id
+idPrefix: env
+displayField: name
+# Where scenarios run. Setting an environment up (deploying staging, starting a developer machine) is
+# not this app's job: a task assumes the environment is ready.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+validationPolicy:
+  unique:
+    - {fields: [name], message: Another environment already has this name.}
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: name, type: text, label: Name, required: true}
+  - id: kind
+    type: select
+    label: Kind
+    required: true
+    options:
+      - {value: staging, label: Staging}
+      - {value: local, label: Developer machine}
+      - {value: other, label: Other}
+  - {id: base_url, type: text, label: Base URL, helpText: "For example https://staging.example.com."}
+  - {id: how_to_reach, type: textarea, label: How to reach it, contentFormat: markdown, helpText: "What a tester needs to open and use it: sign-in, test data, anything a run uses up. Not how to deploy it."}
+  - {id: active, type: boolean, label: Active, default: true}

@@ -1,0 +1,128 @@
+view:
+  id: runs
+  title: Latest runs
+  description: The newest results on every environment.
+exposure: {mcp: true}
+nav:
+  group: {id: run, label: Running, order: 2}
+  order: 40
+  icon: activity
+state:
+  environment_id: null
+  result: null
+  runner_kind: null
+  selected_run_id: null
+route_state:
+  environment_id: {route: environment, mode: sync}
+  result: {route: result, mode: sync}
+filters:
+  - id: environment
+    kind: state_select
+    label: Environment
+    state_key: environment_id
+    options_source: environments
+    value_field: id
+    label_field: name
+    clearable: true
+    clear_label: All environments
+  - id: result
+    kind: state_select
+    label: Result
+    state_key: result
+    options_source: result_options
+    value_field: value
+    label_field: label
+    clearable: true
+    clear_label: Any result
+data_sources:
+  environments:
+    kind: table
+    table: environments
+    sort: {field: name, direction: asc}
+  result_options:
+    kind: table
+    table: filter_options
+    filter: {kind: result}
+    sort: {field: position, direction: asc}
+  scenarios:
+    kind: table
+    table: scenarios
+    limit: 2000
+  tasks:
+    kind: table
+    table: tasks
+    limit: 2000
+  runs:
+    kind: table
+    table: runs
+    where:
+      all:
+        - {field: environment_id, op: equals, value: {bind: state.environment_id}, when_empty: ignore}
+        - {field: result, op: equals, value: {bind: state.result}, when_empty: ignore}
+    sort: {field: created_at, direction: desc}
+    limit: 300
+    refresh_on: [state.environment_id, state.result]
+  selected_run:
+    kind: record
+    table: runs
+    id: {bind: state.selected_run_id}
+    refresh_on: [state.selected_run_id]
+  delete_run_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: delete_run
+      label: Delete run
+      input__run_id: {bind: state.selected_run_id}
+    action_dialog: {preview: false}
+    refresh_on: [state.selected_run_id]
+    on_success:
+      - {type: refresh, data_sources: [runs]}
+components:
+  run_table:
+    kind: record_table
+    title: Latest runs
+    show_title: false
+    data_source: runs
+    columns:
+      - {field: ran_at, label: Ran, width: narrow, empty_text: Pending}
+      - {field: result, label: Result, width: narrow, hideable: false}
+      - {field: scenario_id, label: Scenario, width: wide, wrap: true, hideable: false}
+      - {field: environment_id, label: Where, width: narrow}
+      - {field: runner, label: By, wrap: true, empty_text: ""}
+      - {field: task_id, label: Task, wrap: true}
+      - {field: build_ref, label: Build, width: narrow, empty_text: "", hidden: true}
+    search: {enabled: true, placeholder: Search runs, fields: [title, runner, build_ref, step_results, notes]}
+    sort: {enabled: true, default: {field: created_at, direction: desc}}
+    column_visibility: {enabled: true}
+    density: compact
+    selection: {state_key: selected_run_id, desktop: split, mobile: page, persist: false, reconcile: clear}
+    detail:
+      table: runs
+      data_source: selected_run
+      actions_source: [delete_run_action]
+      title: Run
+      mode: read_only
+      show_primary_key: false
+      sections:
+        - id: run
+          columns: 2
+          fields:
+            - {field: scenario_id, mode: display, ui: {variant: reference_link, reference_link: {detail_view: scenario, query_param: scenarioId}, width: full}}
+            - {field: result, mode: display, ui: {variant: badge}}
+            - {field: attempt, mode: display}
+            - {field: ran_at, mode: display, ui: {empty_text: Not yet}}
+            - {field: environment_id, mode: display}
+            - {field: runner, mode: display, ui: {empty_text: "–"}}
+            - {field: build_ref, mode: display, ui: {empty_text: "–"}}
+            - {field: issue_url, mode: display, ui: {empty_text: "–"}}
+            - {field: task_id, mode: display, ui: {variant: reference_link, reference_link: {detail_view: task, query_param: taskId}, width: full}}
+        - id: results
+          fields:
+            - {field: step_results, mode: display, ui: {variant: markdown, width: full, empty_text: "–"}}
+            - {field: notes, mode: display, ui: {variant: markdown, width: full, empty_text: "–"}}
+            - {field: evidence, mode: display, ui: {variant: markdown, width: full, empty_text: No evidence attached.}}
+    empty_message: No runs yet.
+layout:
+  component: run_table

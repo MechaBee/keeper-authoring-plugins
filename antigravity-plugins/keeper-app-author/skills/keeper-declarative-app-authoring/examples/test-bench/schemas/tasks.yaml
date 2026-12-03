@@ -1,0 +1,71 @@
+table: tasks
+version: 2
+primaryKey: id
+idPrefix: tsk
+displayField: title
+referenceLabelTemplate: "${title} (${status})"
+# One go at running a suite, a scenario or a selection of scenarios on one environment. Only the
+# Run actions create tasks; each starts with one pending run per scenario. The counts follow the
+# latest attempt of each scenario in the task. The environment is expected to be up already.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+  channels:
+    direct:
+      operations: [update, delete]
+    workflow:
+      operations: [create, update]
+      workflowIds: [start_task, record_result, retry_run, set_task_status, delete_scenario, delete_run]
+    agent:
+      operations: [update]
+      taskIds: [record_results]
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: title, type: text, label: Task, required: true}
+  - id: source
+    type: select
+    label: Started from
+    required: true
+    workflowOnly: true
+    options:
+      - {value: suite, label: A suite}
+      - {value: scenario, label: One scenario}
+      - {value: selected, label: Selected scenarios}
+  - {id: suite_id, type: reference, label: Suite, referenceTable: suites, workflowOnly: true}
+  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true, workflowOnly: true}
+  - {id: build_ref, type: text, label: Build, helpText: "Release, branch or commit under test, for example 1.174.7."}
+  - id: assignee_kind
+    type: select
+    label: Run by
+    required: true
+    workflowOnly: true
+    options:
+      - {value: agent, label: An agent}
+      - {value: person, label: A person}
+  - {id: assignee_profile_id, type: reference, label: Person, referenceTable: member_profiles, workflowOnly: true}
+  - {id: instructions, type: textarea, label: Instructions, contentFormat: markdown}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    workflowOnly: true
+    options:
+      - {value: queued, label: Queued}
+      - {value: in_progress, label: In progress}
+      - {value: done, label: Done}
+      - {value: cancelled, label: Cancelled}
+  - {id: scenario_count, type: number, label: Scenarios, workflowOnly: true}
+  - {id: pending_count, type: number, label: Pending, workflowOnly: true}
+  - {id: passed_count, type: number, label: Passed, workflowOnly: true}
+  - {id: failed_count, type: number, label: Failed, workflowOnly: true}
+  - {id: blocked_count, type: number, label: Blocked, workflowOnly: true}
+  - {id: skipped_count, type: number, label: Skipped, workflowOnly: true}
+  - {id: summary, type: textarea, label: Result summary, contentFormat: markdown, workflowOnly: true}
+  - {id: created_by_profile_id, type: reference, label: Started by, referenceTable: member_profiles, workflowOnly: true}
+  - {id: completed_at, type: datetime, label: Completed, workflowOnly: true}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}
+  - {id: updated_at, type: datetime, label: Updated, readonly: true, computed: {kind: now, on: always, format: datetime}}
+relations:
+  - field: suite_id
+    references: {table: suites, field: id}
+    onDelete: block

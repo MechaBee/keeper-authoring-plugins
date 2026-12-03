@@ -162,7 +162,7 @@ With `layout: steps`, `done` replaces closing the dialog with a confirmation. Sa
 When the action's `on_success` [gives the saved record to a team](../../automation/task.md#give-a-record-to-a-team)
 (`start_agent_team_assignment` with a fixed `team`), the flow says so before anything is saved:
 Review ends with "…and the Tester starts on it (up to $2.00 for this run)". The action is disabled,
-with the reason, when that team is off, not set up, or not open to the viewer. A team chosen at run time (`team: {bind: ...}`) is checked only when it runs.
+with the reason, when that team is off, not set up, or not open to the viewer.
 
 ```yaml
   on_success:
@@ -171,6 +171,35 @@ with the reason, when that team is off, not set up, or not open to the viewer. A
       action: start_agent_team_assignment
       params: {team: tester, table: test_tasks, record_id: {bind: action.result.id}}
 ```
+
+To let the person choose the team, give the workflow an [`agent_team` input](../../schema/fields.md#choose-an-agent-team-agent_team-workflow-inputs-only)
+and bind `team` to it with `action.input.<id>`. Keeper offers the teams switched on in Manage, so
+adding or switching a team needs no redeploy:
+
+```yaml
+# workflows/delegate.yaml
+input_fields:
+  - {id: title, type: text, label: What to test, required: true}
+  - {id: team, type: agent_team, label: Who runs it, required: true}
+# ...steps create the task; result: {step: create_task}
+on_success:
+  - type: provider_action
+    provider: workspace
+    action: start_agent_team_assignment
+    params: {team: {bind: action.input.team}, table: test_tasks, record_id: {bind: action.result.id}}
+```
+
+- Each team in the picker gets the same check as a fixed team: one the person can't use is shown
+  disabled with the reason, and the action is disabled when none is usable. Review names the
+  chosen team and its cost.
+- `team` must be a team id or `{bind: action.input.<id>}` naming an `agent_team` input of the same
+  workflow; anything else fails validation (`VIEW_ACTION_INPUT_BINDING` when the follow-up is on the
+  view's source). A team bound elsewhere (`state.*`) is checked only when it runs.
+- The hand-over stays a follow-up the person confirms by saving: workflow steps never start team
+  runs, because a run costs the person's AI credit and starts under their session.
+- Over MCP, `app_action_run` lists the input with the usable teams as options (and every team with
+  its cost or why it is unavailable). It only saves; the result says which team the app would
+  hand the record to, and the agent hands over with `app_agent_team_handover` if the person agrees.
 
 To give a guided flow the whole page instead of a dialog, put it on a [flow page](../components/flow.md).
 
@@ -181,8 +210,12 @@ under `action_dialog.preset_groups` (a non-empty array). Picking an item patches
 presets never add fields the action does not already define.
 
 Set `action_dialog.preview: false` to suppress the workflow preview panel for a `workflow_action`
-dialog (it shows by default). `action_dialog` may carry `preview` or `hidden_inputs` on its own,
-without `preset_groups`.
+dialog (it shows by default). `action_dialog` may carry `preview`, `hidden_inputs` or `size` on its
+own, without `preset_groups`.
+
+Set `action_dialog.size: wide` for a dialog whose inputs need room, such as a long list of options to
+filter and pick several from (`input.variant: list`). It widens the dialog on larger screens; phones
+always get the full-width sheet. `default` (or leaving it out) keeps the standard size.
 
 `action_dialog.hidden_inputs` lists inputs the dialog does not render: the record the page is
 already about, a mode the button's label already states, or a choice made by a preset group. Hidden

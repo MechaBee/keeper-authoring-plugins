@@ -1,0 +1,65 @@
+view:
+  id: team
+  title: Team
+  description: Give invited members an alias that names them on runs and tasks. Invite or remove members from Access & sharing.
+nav:
+  group: {id: setup, label: Setup, order: 3}
+  order: 50
+  icon: users
+access:
+  allowed_roles: [admin]
+state:
+  selected_profile_id: null
+data_sources:
+  profiles:
+    kind: table
+    table: member_profiles
+    sort: {field: alias, direction: asc}
+  app_members:
+    kind: table
+    table: keeper_app_members
+    sort: {field: display_name, direction: asc}
+  selected_profile:
+    kind: record
+    table: member_profiles
+    id: {bind: state.selected_profile_id}
+    refresh_on: [state.selected_profile_id]
+components:
+  new_profile:
+    kind: record_form
+    title: Add a profile
+    description: Choose an invited member and give them an alias.
+    table: member_profiles
+    fields: [user_id, alias, full_name]
+    submit_label: Add profile
+    on_success:
+      - {type: refresh, data_sources: [profiles]}
+  profile_table:
+    kind: record_table
+    title: Profiles
+    show_title: false
+    data_source: profiles
+    columns:
+      - {field: alias, label: Alias, hideable: false}
+      - {field: full_name, label: Full name, width: wide, empty_text: ""}
+      - {field: user_id, label: Member}
+    density: compact
+    selection: {state_key: selected_profile_id, desktop: split, mobile: page, reconcile: clear}
+    detail:
+      table: member_profiles
+      data_source: selected_profile
+      title: Profile
+      mode: editable
+      save_mode: autosave
+      show_primary_key: false
+      fields:
+        - {field: user_id, mode: display}
+        - {field: alias, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: full_name, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+    empty_message: No profiles yet. Add one for each invited member.
+layout:
+  kind: stack
+  gap: lg
+  children:
+    - component: new_profile
+    - component: profile_table

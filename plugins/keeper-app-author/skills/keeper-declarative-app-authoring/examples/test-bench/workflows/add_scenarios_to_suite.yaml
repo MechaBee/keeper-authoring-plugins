@@ -1,0 +1,85 @@
+id: add_scenarios_to_suite
+title: Add scenarios to the suite
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Added to the suite.
+invalidate: "*"
+input_fields:
+  - {id: suite_id, type: reference, label: Suite, referenceTable: suites, required: true, reference_where: {active: true}}
+  - id: area
+    type: select
+    label: Area
+    options:
+      - {value: web, label: Web app}
+      - {value: mobile, label: Mobile app}
+      - {value: api, label: API}
+      - {value: back_office, label: Back office}
+      - {value: integrations, label: Integrations}
+      - {value: other, label: Other}
+  - {id: module_id, type: reference, label: Module, referenceTable: modules, reference_where: {active: true}}
+  - id: scenario_ids
+    type: reference
+    label: Scenarios
+    referenceTable: scenarios
+    multiple: true
+    required: true
+    helpText: "Scenarios already in this suite are left out."
+    reference_filters:
+      - {record_field: area, value_field: area, when_empty: all}
+      - {record_field: module_id, value_field: module_id, when_empty: all}
+    reference_exclude:
+      table: suite_scenarios
+      field: scenario_id
+      where: {suite_id: {input: suite_id}}
+    input:
+      variant: list
+      no_options_text: "Every scenario that matches is already in this suite."
+input_sections:
+  - {id: narrow, title: Narrow the list, fields: [area, module_id], columns: 2}
+  - {id: pick, fields: [scenario_ids], columns: 1}
+steps:
+  - id: suite
+    kind: get_record
+    table: suites
+    record_id: {bind: input.suite_id}
+  - id: existing
+    kind: collect_records
+    table: suite_scenarios
+    filter: {suite_id: {bind: input.suite_id}}
+    maxRecords: 2000
+  - id: scenarios
+    kind: collect_records
+    table: scenarios
+    maxRecords: 5000
+  - id: plan
+    kind: script
+    input:
+      suite: {bind: step.suite, fallback: null}
+      existing: {bind: step.existing}
+      scenarios: {bind: step.scenarios}
+      scenario_ids: {bind: input.scenario_ids, fallback: null}
+    code: |
+      if (!input.suite) helpers.inputError("suite_id", "That suite no longer exists.");
+      const already = new Set(input.existing.map((m) => m.scenario_id));
+      const byId = new Map(input.scenarios.map((s) => [s.id, s]));
+      const ids = Array.from(new Set(input.scenario_ids || []));
+      if (!ids.length) helpers.inputError("scenario_ids", "Choose at least one scenario.");
+      const picked = ids.map((id) => byId.get(id)).filter(Boolean).filter((s) => !already.has(s.id));
+      if (!picked.length) helpers.inputError("scenario_ids", "The scenarios you chose are already in this suite.");
+      return {rows: picked.map((s) => ({title: s.code + " · " + s.title, scenario_id: s.id}))};
+  - id: rows
+    kind: script
+    input:
+      suite_id: {bind: input.suite_id}
+      rows: {bind: step.plan.rows}
+    code: 'return {rows: input.rows.map((r) => ({...r, suite_id: input.suite_id}))};'
+  - id: create
+    kind: create_records
+    table: suite_scenarios
+    records_from: {bind: step.rows.rows}
+  - id: done
+    kind: script
+    input:
+      count: {bind: step.plan.rows}
+    code: 'return {added: input.count.length};'
+result: {step: done}

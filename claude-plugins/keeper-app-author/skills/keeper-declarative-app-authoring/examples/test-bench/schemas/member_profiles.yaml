@@ -1,0 +1,19 @@
+table: member_profiles
+version: 2
+primaryKey: id
+idPrefix: mbr
+displayField: alias
+# How the app names people. App admins keep it in Team. It never grants access.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [admin]
+validationPolicy:
+  unique:
+    - {fields: [user_id], message: This member already has a profile.}
+    - {fields: [alias], message: Another member already uses this alias.}
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: user_id, type: reference, label: App member, referenceTable: keeper_app_members, required: true}
+  - {id: alias, type: text, label: Alias, required: true, helpText: "The short name shown on runs and tasks, for example alex."}
+  - {id: full_name, type: text, label: Full name}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}

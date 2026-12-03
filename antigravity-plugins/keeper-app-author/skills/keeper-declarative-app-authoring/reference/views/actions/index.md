@@ -8,7 +8,7 @@ Component action arrays preserve order and may contain only these action types:
 - [`provider-action.md`](provider-action.md) — run a documented provider mutation with follow-ups.
 
 Row/card clicks and `record_form.on_success` add the reserved `record.*` binding root. Provider
-follow-ups add `action.result.*`. Never invent an action `type`.
+follow-ups add `action.result.*` and `action.input.<id>` (the dialog's submitted inputs). Never invent an action `type`.
 
 Every top-level `actions[].data_source` must name a data-source key resolving to an action set. A
 component id with the same spelling does not satisfy the reference.

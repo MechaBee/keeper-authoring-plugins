@@ -1,0 +1,26 @@
+table: scenario_comments
+version: 2
+primaryKey: id
+idPrefix: scmt
+displayField: body
+role: comment
+role_options: {target_field: scenario_id}
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: scenario_id, type: reference, label: On, referenceTable: scenarios, required: true}
+  - {id: thread_id, type: text, label: Thread}
+  - {id: reply_to_comment_id, type: reference, label: In reply to, referenceTable: scenario_comments}
+  - {id: body, type: textarea, label: Comment, required: true, contentFormat: markdown}
+  - {id: is_resolved, type: boolean, label: Resolved}
+  - {id: author_user_id, type: text, label: Author}
+  - {id: author_kind, type: select, label: Written by, options: [person, ai]}
+  - {id: agent_run_id, type: text, label: AI run}
+  - {id: created_at, type: datetime, label: Posted, readonly: true, computed: {kind: now, on: create, format: datetime}}
+  - {id: edited_at, type: datetime, label: Edited}
+relations:
+  - field: scenario_id
+    references: {table: scenarios, field: id}
+    onDelete: cascade

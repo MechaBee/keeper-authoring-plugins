@@ -1,0 +1,75 @@
+id: delete_scenario
+title: Delete scenario
+appearance: destructive
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Scenario deleted.
+invalidate: "*"
+input_fields:
+  - {id: scenario_id, type: reference, label: Scenario, referenceTable: scenarios, required: true, readonly: true}
+  - {id: confirm_code, type: text, label: Type the scenario code to confirm, required: true, helpText: "The scenario, all its runs and comments go for good, and it leaves every suite. Retire it instead to keep its history."}
+steps:
+  - id: scenario
+    kind: get_record
+    table: scenarios
+    record_id: {bind: input.scenario_id}
+  - id: own_runs
+    kind: collect_records
+    table: runs
+    filter: {scenario_id: {bind: input.scenario_id}}
+    maxRecords: 10000
+  - id: tasks
+    kind: collect_records
+    table: tasks
+    maxRecords: 10000
+  - id: plan
+    kind: script
+    label: Take it out of task counts
+    input:
+      scenario: {bind: step.scenario, fallback: null}
+      own_runs: {bind: step.own_runs}
+      tasks: {bind: step.tasks}
+      confirm: {bind: input.confirm_code}
+      now: {bind: system.nowLocal}
+    code: |
+      const s = input.scenario;
+      if (!s) helpers.actionError("This scenario no longer exists.");
+      if (String(input.confirm || "").trim().toUpperCase() !== String(s.code).toUpperCase()) {
+        helpers.inputError("confirm_code", "Type " + s.code + " to confirm.");
+      }
+      // Its latest attempt in each task leaves that task's counts.
+      const latest = new Map();
+      for (const r of input.own_runs) {
+        const old = latest.get(r.task_id);
+        if (!old || Number(r.attempt) > Number(old.attempt)) latest.set(r.task_id, r);
+      }
+      const byId = new Map(input.tasks.map((t) => [t.id, t]));
+      const tasks = [];
+      for (const [taskId, r] of latest) {
+        const t = byId.get(taskId);
+        if (!t) continue;
+        const v = {id: t.id};
+        for (const k of ["scenario", "pending", "passed", "failed", "blocked", "skipped"]) v[k + "_count"] = Number(t[k + "_count"]) || 0;
+        v.scenario_count = Math.max(0, v.scenario_count - 1);
+        v[r.result + "_count"] = Math.max(0, v[r.result + "_count"] - 1);
+        const n = v.scenario_count;
+        if (t.status !== "cancelled" && t.status !== "done") {
+          if (!n) { v.status = "cancelled"; v.completed_at = input.now; }
+          else if (!v.pending_count) { v.status = "done"; v.completed_at = input.now; }
+        }
+        const rest = ["failed", "blocked", "skipped", "pending"].filter((k) => v[k + "_count"]).map((k) => v[k + "_count"] + " " + k);
+        v.summary = v.passed_count + " of " + n + " passed" + (rest.length ? "; " + rest.join(", ") : "") + ". " + s.code + " was deleted.";
+        tasks.push(v);
+      }
+      return {tasks};
+  - id: update_tasks
+    kind: update_records
+    table: tasks
+    records_from: {bind: step.plan.tasks}
+  - id: delete
+    kind: delete_record
+    table: scenarios
+    record_id: {bind: input.scenario_id}
+    mode: cascade
+on_success:
+  - {type: navigate, viewId: scenarios}

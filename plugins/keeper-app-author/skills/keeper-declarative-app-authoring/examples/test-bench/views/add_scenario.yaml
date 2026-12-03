@@ -1,0 +1,41 @@
+view:
+  id: add_scenario
+  title: Add a scenario
+  description: Say where it belongs, what it proves and its steps. Add it to a suite to run it with others.
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 2
+  icon: list-plus
+state:
+  suite_id: null
+  area: null
+route_state:
+  suite_id: {route: suiteId, mode: sync}
+  area: {route: area, mode: sync}
+data_sources:
+  add_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: add_scenario
+      label: Add the scenario
+      description: Where it belongs, what it proves, its steps.
+      input__suite_id: {bind: state.suite_id, fallback: null}
+      input__area: {bind: state.area, fallback: null}
+    action_dialog:
+      layout: steps
+      preview: false
+      done:
+        title: Scenario added
+        message: Ready scenarios run whenever their suite runs, or run this one now on its own.
+        links:
+          - {label: Run it now, viewId: run_tests, query: {source: scenario, scenarioId: {bind: action.result.scenario_id}}}
+          - {label: Open the scenario, viewId: scenario, query: {scenarioId: {bind: action.result.scenario_id}}}
+          - {label: Browse scenarios, viewId: scenarios}
+components:
+  flow:
+    kind: flow
+    data_source: add_action
+layout:
+  component: flow

@@ -13,6 +13,7 @@ selected syntax references before depending on unfamiliar properties.
 | Board, dashboard, related records, workflows, sharing and agent | [Operations desk](operations-desk/README.md) |
 | Successor versions and a materialized current snapshot | [Effective-dated rules](effective-dated-rules/README.md) |
 | Minimal DynamoDB CRUD | [DynamoDB notes](dynamodb-notes/README.md) |
+| Guided flows, workflow-only task and run records, attempts as history, agents drafting and recording results | [Test Bench](test-bench/README.md) |
 | AI task: guide, commit workflow, agent channel, start action and runs | [AI task pattern](patterns/ai-task.md) |
 | Document collections (library, a record's own files, links, comments) and AI tasks exposed to connected agents that draft and revise documents | [Proposal Studio](proposal-studio/README.md) |
 

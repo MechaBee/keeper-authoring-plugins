@@ -1,0 +1,16 @@
+{"id": "opt_st_draft", "kind": "scenario_status", "value": "draft", "label": "Draft", "position": 1}
+{"id": "opt_st_ready", "kind": "scenario_status", "value": "ready", "label": "Ready", "position": 2}
+{"id": "opt_st_retired", "kind": "scenario_status", "value": "retired", "label": "Retired", "position": 3}
+{"id": "opt_res_pending", "kind": "result", "value": "pending", "label": "Pending", "position": 0}
+{"id": "opt_res_passed", "kind": "result", "value": "passed", "label": "Passed", "position": 1}
+{"id": "opt_res_failed", "kind": "result", "value": "failed", "label": "Failed", "position": 2}
+{"id": "opt_res_blocked", "kind": "result", "value": "blocked", "label": "Blocked", "position": 3}
+{"id": "opt_res_skipped", "kind": "result", "value": "skipped", "label": "Skipped", "position": 4}
+{"id": "opt_ar_web", "kind": "area", "value": "web", "label": "Web app", "position": 1}
+{"id": "opt_ar_mobile", "kind": "area", "value": "mobile", "label": "Mobile app", "position": 2}
+{"id": "opt_ar_api", "kind": "area", "value": "api", "label": "API", "position": 3}
+{"id": "opt_ar_back_office", "kind": "area", "value": "back_office", "label": "Back office", "position": 4}
+{"id": "opt_ar_integrations", "kind": "area", "value": "integrations", "label": "Integrations", "position": 5}
+{"id": "opt_ar_other", "kind": "area", "value": "other", "label": "Other", "position": 6}
+{"id": "opt_as_agent", "kind": "assignee", "value": "agent", "label": "Agents", "position": 1}
+{"id": "opt_as_person", "kind": "assignee", "value": "person", "label": "People", "position": 2}

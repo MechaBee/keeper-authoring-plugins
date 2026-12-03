@@ -1,0 +1,95 @@
+id: delete_run
+title: Delete run
+appearance: destructive
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Run deleted.
+invalidate: "*"
+input_fields:
+  - id: run_id
+    type: reference
+    label: Run
+    referenceTable: runs
+    required: true
+    readonly: true
+    helpText: "The run goes for good with its step results, notes and attached screenshots. Its task and scenario are counted again from the runs that are left."
+steps:
+  - id: run
+    kind: get_record
+    table: runs
+    record_id: {bind: input.run_id}
+  - id: task_runs
+    kind: collect_records
+    table: runs
+    filter: {task_id: {bind: step.run.task_id}}
+    maxRecords: 5000
+  - id: scenario_runs
+    kind: collect_records
+    table: runs
+    filter: {scenario_id: {bind: step.run.scenario_id}}
+    maxRecords: 10000
+  - id: task
+    kind: get_record
+    table: tasks
+    record_id: {bind: step.run.task_id}
+  - id: plan
+    kind: script
+    label: Count the task and scenario again
+    input:
+      run: {bind: step.run, fallback: null}
+      task: {bind: step.task, fallback: null}
+      task_runs: {bind: step.task_runs}
+      scenario_runs: {bind: step.scenario_runs}
+      now: {bind: system.nowLocal}
+    code: |
+      // Latest attempt of each scenario decides the task's counts and status.
+      function taskTally(task, runs, now) {
+        const latest = new Map();
+        for (const r of runs) {
+          const old = latest.get(r.scenario_id);
+          if (!old || Number(r.attempt) > Number(old.attempt)) latest.set(r.scenario_id, r);
+        }
+        const c = {pending: 0, passed: 0, failed: 0, blocked: 0, skipped: 0};
+        for (const r of latest.values()) c[r.result] = (c[r.result] || 0) + 1;
+        const n = latest.size;
+        const recorded = n - c.pending;
+        let status = n && !c.pending ? "done" : (recorded ? "in_progress" : "queued");
+        if (!n || task.status === "cancelled") status = "cancelled";
+        const rest = ["failed", "blocked", "skipped", "pending"].filter((k) => c[k]).map((k) => c[k] + " " + k);
+        return {
+          scenario_count: n, pending_count: c.pending, passed_count: c.passed, failed_count: c.failed,
+          blocked_count: c.blocked, skipped_count: c.skipped, status,
+          summary: n ? c.passed + " of " + n + " passed" + (rest.length ? "; " + rest.join(", ") : "") + "." : "No runs left.",
+          completed_at: status === "done" ? (task.status === "done" && task.completed_at ? task.completed_at : now) : (status === "cancelled" ? task.completed_at || now : null),
+        };
+      }
+      const run = input.run;
+      if (!run) helpers.actionError("This run no longer exists.");
+      const others = (rows) => rows.filter((r) => r.id !== run.id);
+      // The scenario's last result comes from its newest recorded run that is left.
+      const recorded = others(input.scenario_runs).filter((r) => r.result !== "pending" && r.ran_at);
+      recorded.sort((a, b) => String(b.ran_at).localeCompare(String(a.ran_at)));
+      const last = recorded[0] || null;
+      return {
+        has_task: Boolean(input.task),
+        task: input.task ? taskTally(input.task, others(input.task_runs), input.now) : null,
+        scenario_id: run.scenario_id,
+        scenario: last
+          ? {last_result: last.result, last_run_at: last.ran_at, last_runner: last.runner || null, last_environment_id: last.environment_id || null}
+          : {last_result: null, last_run_at: null, last_runner: null, last_environment_id: null},
+      };
+  - id: update_task
+    kind: update_record
+    table: tasks
+    when: {bind: step.plan.has_task}
+    record_id: {bind: step.run.task_id}
+    values_from: {bind: step.plan.task}
+  - id: update_scenario
+    kind: update_record
+    table: scenarios
+    record_id: {bind: step.plan.scenario_id}
+    values_from: {bind: step.plan.scenario}
+  - id: delete
+    kind: delete_record
+    table: runs
+    record_id: {bind: input.run_id}

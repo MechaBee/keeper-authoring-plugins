@@ -33,7 +33,9 @@ Input sections group existing input field ids, may set `columns` (1–3), may us
 `tone: neutral|info|success|warning|danger` to tint the section's box (e.g. a read-only summary of the record the action
 starts from, above the editable inputs; omit it for the plain box). A view can show titled sections
 one at a time as a [step-by-step dialog](../views/providers/workspace.md#step-by-step-dialogs-action_dialoglayout-steps). Preview/result names a
-step and optional dotted `path`. Follow-up actions use the [component action reference](../views/actions/index.md). Read
+step and optional dotted `path`. Follow-up actions use the [component action reference](../views/actions/index.md);
+they may bind `action.result.*` (the workflow's `result`) and `action.input.<id>` (an input the
+person submitted, e.g. the team chosen in an [`agent_team` input](../schema/fields.md#choose-an-agent-team-agent_team-workflow-inputs-only)). Read
 [`steps.md`](steps.md) for the closed step vocabulary.
 
 ## Start from an existing record: `prefill` and record sections

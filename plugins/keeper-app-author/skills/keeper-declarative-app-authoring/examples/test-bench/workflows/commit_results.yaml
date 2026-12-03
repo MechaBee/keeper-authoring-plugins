@@ -1,0 +1,119 @@
+id: commit_results
+title: Save task results
+agent_commit: {task: record_results}
+input_fields: []
+steps:
+  - id: profiles
+    kind: collect_records
+    table: member_profiles
+    filter: {user_id: {bind: system.agentRun.requesterId}}
+    maxRecords: 1
+  - id: task
+    kind: get_record
+    table: tasks
+    record_id: {bind: system.agentRun.input.task_id}
+  - id: task_runs
+    kind: collect_records
+    table: runs
+    filter: {task_id: {bind: system.agentRun.input.task_id}}
+    maxRecords: 5000
+  - id: scenarios
+    kind: collect_records
+    table: scenarios
+    maxRecords: 5000
+  - id: plan
+    kind: script
+    label: Fill the pending runs
+    input:
+      rows: {bind: result.runs}
+      task: {bind: step.task, fallback: null}
+      task_runs: {bind: step.task_runs}
+      scenarios: {bind: step.scenarios}
+      profiles: {bind: step.profiles}
+      agent: {bind: system.agentRun.input.agent}
+      build_ref: {bind: system.agentRun.input.build_ref, fallback: null}
+      run_id: {bind: system.agentRun.id}
+      now: {bind: system.nowLocal}
+    code: |
+      // Latest attempt of each scenario decides the task's counts and status.
+      function taskTally(task, runs, now) {
+        const latest = new Map();
+        for (const r of runs) {
+          const old = latest.get(r.scenario_id);
+          if (!old || Number(r.attempt) > Number(old.attempt)) latest.set(r.scenario_id, r);
+        }
+        const c = {pending: 0, passed: 0, failed: 0, blocked: 0, skipped: 0};
+        for (const r of latest.values()) c[r.result] = (c[r.result] || 0) + 1;
+        const n = latest.size;
+        const recorded = n - c.pending;
+        let status = n && !c.pending ? "done" : (recorded ? "in_progress" : "queued");
+        if (task.status === "cancelled") status = "cancelled";
+        const rest = ["failed", "blocked", "skipped", "pending"].filter((k) => c[k]).map((k) => c[k] + " " + k);
+        return {
+          scenario_count: n, pending_count: c.pending, passed_count: c.passed, failed_count: c.failed,
+          blocked_count: c.blocked, skipped_count: c.skipped, status,
+          summary: c.passed + " of " + n + " passed" + (rest.length ? "; " + rest.join(", ") : "") + ".",
+          completed_at: status === "done" ? (task.status === "done" && task.completed_at ? task.completed_at : now) : (status === "cancelled" ? task.completed_at || now : null),
+        };
+      }
+      const RESULTS = ["passed", "failed", "blocked", "skipped"];
+      const t = input.task;
+      if (!t) helpers.actionError("That task no longer exists.");
+      if (t.status === "cancelled") helpers.actionError("The task " + t.title + " was cancelled. Ask the person before recording anything.");
+      if (!input.rows.length) helpers.actionError("Add at least one row: one per scenario you ran.");
+      const codes = new Map(input.scenarios.map((s) => [s.id, s.code]));
+      const profile = input.profiles.length ? input.profiles[0] : null;
+      const runner = input.agent + (profile ? " for " + profile.alias : "");
+      const seen = new Set();
+      const updates = [];
+      const scenarioUpdates = [];
+      let runs = input.task_runs.slice();
+      for (const row of input.rows) {
+        const code = codes.get(row.scenario_id) || row.scenario_id;
+        if (seen.has(row.scenario_id)) helpers.actionError(code + " appears twice. Send one row per scenario.");
+        seen.add(row.scenario_id);
+        if (!RESULTS.includes(row.result)) helpers.actionError(code + ": result must be one of " + RESULTS.join(", ") + ".");
+        const pending = runs.find((r) => r.scenario_id === row.scenario_id && r.result === "pending");
+        if (!pending) {
+          const inTask = runs.some((r) => r.scenario_id === row.scenario_id);
+          helpers.actionError(inTask
+            ? code + " has no pending run in this task. Leave it out; a person can add an attempt with Run again."
+            : code + " is not part of this task. Leave it out.");
+        }
+        if (row.result !== "passed" && !String(row.notes || row.step_results || "").trim()) {
+          helpers.actionError(code + " " + row.result + ": say in step_results or notes which step and what happened.");
+        }
+        updates.push({
+          id: pending.id, result: row.result, runner_kind: "agent", runner, agent: input.agent,
+          runner_profile_id: profile ? profile.id : null,
+          build_ref: input.build_ref || pending.build_ref || t.build_ref || null,
+          step_results: row.step_results || null, notes: row.notes || null, evidence: row.evidence || null,
+          issue_url: row.issue_url || null, agent_run_id: input.run_id, ran_at: input.now,
+        });
+        runs = runs.map((r) => (r.id === pending.id ? {...r, result: row.result} : r));
+        scenarioUpdates.push({id: row.scenario_id, last_result: row.result, last_run_at: input.now, last_runner: runner, last_environment_id: t.environment_id});
+      }
+      return {updates, scenario_updates: scenarioUpdates, task: taskTally(t, runs, input.now)};
+  - id: update_runs
+    kind: update_records
+    table: runs
+    records_from: {bind: step.plan.updates}
+  - id: update_scenarios
+    kind: update_records
+    table: scenarios
+    records_from: {bind: step.plan.scenario_updates}
+  - id: update_task
+    kind: update_record
+    table: tasks
+    record_id: {bind: system.agentRun.input.task_id}
+    values_from: {bind: step.plan.task}
+  - id: saved
+    kind: script
+    input:
+      updates: {bind: step.plan.updates}
+      task_id: {bind: system.agentRun.input.task_id}
+    code: |
+      const out = input.updates.map((r) => ({table: "runs", recordId: r.id}));
+      out.push({table: "tasks", recordId: input.task_id});
+      return out;
+result: {step: saved}

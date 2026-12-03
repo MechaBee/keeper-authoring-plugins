@@ -1,0 +1,45 @@
+view:
+  id: run_tests
+  title: Run tests
+  description: Pick a suite, a scenario or ready scenarios, the environment and who runs them. A task opens with one pending run per scenario.
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 3
+  icon: play
+state:
+  source: null
+  suite_id: null
+  scenario_id: null
+route_state:
+  source: {route: source, mode: sync}
+  suite_id: {route: suiteId, mode: sync}
+  scenario_id: {route: scenarioId, mode: sync}
+data_sources:
+  run_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: start_task
+      label: Start the task
+      description: What to run, where, and who runs it.
+      input__source: {bind: state.source, fallback: null}
+      input__suite_id: {bind: state.suite_id, fallback: null}
+      input__scenario_id: {bind: state.scenario_id, fallback: null}
+      input__for_tester: false
+    action_dialog:
+      layout: steps
+      preview: false
+      hidden_inputs: [for_tester, team]
+      done:
+        title: The task is open
+        message: Each scenario has a pending run. Record results on the task page, or hand it to an agent with Work with an agent there.
+        links:
+          - {label: Open the task, viewId: task, query: {taskId: {bind: action.result.id}}}
+          - {label: See tasks, viewId: tasks}
+components:
+  flow:
+    kind: flow
+    data_source: run_action
+layout:
+  component: flow

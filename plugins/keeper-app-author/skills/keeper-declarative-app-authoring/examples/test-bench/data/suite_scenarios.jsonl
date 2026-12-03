@@ -1,0 +1,2 @@
+{"id": "sts_smoke_01", "title": "WEB-CHECKOUT-01 · Guest buys one item with a card", "suite_id": "ste_checkout_smoke", "scenario_id": "scn_web_checkout_01"}
+{"id": "sts_smoke_02", "title": "WEB-CHECKOUT-02 · Discount code survives signing in during checkout", "suite_id": "ste_checkout_smoke", "scenario_id": "scn_web_checkout_02"}

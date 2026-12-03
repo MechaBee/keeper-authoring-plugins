@@ -1,0 +1,13 @@
+id: test-bench
+title: Test Bench
+description: "UI test scenarios for your product and the record of every time they are run. Scenarios and suites say what to test; running a suite, a scenario or a selection of scenarios opens a task on an environment with one pending run per scenario, which people or agents fill in with results."
+icon: flask-conical
+version: 1
+schemaVersion: 2
+defaultView: scenarios
+docs:
+  entry: docs/guide.md
+  title: How to use Test Bench
+  entry_title: Start here
+  summary: Write scenarios, group them into suites, run them on an environment and record what happened.
+  show_on_first_open: true

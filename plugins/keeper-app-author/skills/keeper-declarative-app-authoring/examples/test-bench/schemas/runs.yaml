@@ -1,0 +1,63 @@
+table: runs
+version: 2
+primaryKey: id
+idPrefix: run
+displayField: title
+# One attempt at one scenario inside one task. A task creates its runs as pending; recording a
+# result fills a pending run once. Running it again is a new attempt, so history stays intact.
+# Runs go with their scenario (Delete scenario) or their task (Delete task), or one by one
+# (Delete run, which also counts the task and scenario again).
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+  channels:
+    direct:
+      operations: [delete]
+    workflow:
+      operations: [create, update, delete]
+      workflowIds: [start_task, record_result, retry_run, delete_scenario, delete_run]
+    agent:
+      operations: [create, update]
+      taskIds: [record_results]
+  bypassRoles: [admin]
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: title, type: text, label: Run, required: true}
+  - {id: task_id, type: reference, label: Task, referenceTable: tasks, required: true}
+  - {id: scenario_id, type: reference, label: Scenario, referenceTable: scenarios, required: true}
+  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true}
+  - {id: attempt, type: number, label: Attempt, required: true}
+  - id: result
+    type: select
+    label: Result
+    required: true
+    options:
+      - {value: pending, label: Pending}
+      - {value: passed, label: Passed}
+      - {value: failed, label: Failed}
+      - {value: blocked, label: Blocked}
+      - {value: skipped, label: Skipped}
+  - id: runner_kind
+    type: select
+    label: Run by
+    options:
+      - {value: person, label: Person}
+      - {value: agent, label: Agent}
+  - {id: runner, type: text, label: Runner, helpText: "The person's alias, or the agent's name with whom it ran for."}
+  - {id: runner_profile_id, type: reference, label: Person, referenceTable: member_profiles}
+  - {id: agent, type: text, label: Agent}
+  - {id: build_ref, type: text, label: Build}
+  - {id: step_results, type: textarea, label: Step results, contentFormat: markdown}
+  - {id: notes, type: textarea, label: Notes, contentFormat: markdown}
+  - {id: evidence, type: textarea, label: Evidence, contentFormat: markdown, attachments: {}, helpText: "Screenshots, console errors, network responses, ids of sessions created."}
+  - {id: issue_url, type: text, label: Filed issue}
+  - {id: agent_run_id, type: text, label: AI run}
+  - {id: ran_at, type: datetime, label: Ran at}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}
+relations:
+  - field: task_id
+    references: {table: tasks, field: id}
+    onDelete: cascade
+  - field: scenario_id
+    references: {table: scenarios, field: id}
+    onDelete: cascade

@@ -1,0 +1,121 @@
+id: record_result
+title: Record a result
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Result recorded.
+invalidate: "*"
+input_fields:
+  - {id: task_id, type: reference, label: Task, referenceTable: tasks, required: true}
+  - id: run_id
+    type: reference
+    label: Scenario
+    referenceTable: runs
+    required: true
+    reference_where: {result: pending}
+    reference_filters:
+      - {record_field: task_id, value_field: task_id, when_empty: none}
+    input: {no_options_text: "Nothing is pending in this task. Use Run again to try a scenario once more."}
+  - id: result
+    type: select
+    label: Result
+    required: true
+    options:
+      - {value: passed, label: Passed}
+      - {value: failed, label: Failed}
+      - {value: blocked, label: Blocked}
+      - {value: skipped, label: Skipped}
+  - {id: step_results, type: textarea, label: Step results, placeholder: "Which steps passed, and what happened at the one that didn't."}
+  - {id: notes, type: textarea, label: Notes}
+  - {id: evidence, type: textarea, label: Evidence, contentFormat: markdown, attachments: {sourceTable: runs}, placeholder: "Attach screenshots; add console errors and session ids."}
+  - {id: issue_url, type: text, label: Filed issue}
+steps:
+  - id: profiles
+    kind: collect_records
+    table: member_profiles
+    filter: {user_id: {bind: system.actorUserId}}
+    maxRecords: 1
+  - id: run
+    kind: get_record
+    table: runs
+    record_id: {bind: input.run_id}
+  - id: task
+    kind: get_record
+    table: tasks
+    record_id: {bind: input.task_id}
+  - id: task_runs
+    kind: collect_records
+    table: runs
+    filter: {task_id: {bind: input.task_id}}
+    maxRecords: 5000
+  - id: plan
+    kind: script
+    input:
+      run: {bind: step.run, fallback: null}
+      task: {bind: step.task, fallback: null}
+      task_runs: {bind: step.task_runs}
+      profiles: {bind: step.profiles}
+      result: {bind: input.result}
+      email: {bind: system.actorEmail, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      // Latest attempt of each scenario decides the task's counts and status.
+      function taskTally(task, runs, now) {
+        const latest = new Map();
+        for (const r of runs) {
+          const old = latest.get(r.scenario_id);
+          if (!old || Number(r.attempt) > Number(old.attempt)) latest.set(r.scenario_id, r);
+        }
+        const c = {pending: 0, passed: 0, failed: 0, blocked: 0, skipped: 0};
+        for (const r of latest.values()) c[r.result] = (c[r.result] || 0) + 1;
+        const n = latest.size;
+        const recorded = n - c.pending;
+        let status = n && !c.pending ? "done" : (recorded ? "in_progress" : "queued");
+        if (task.status === "cancelled") status = "cancelled";
+        const rest = ["failed", "blocked", "skipped", "pending"].filter((k) => c[k]).map((k) => c[k] + " " + k);
+        return {
+          scenario_count: n, pending_count: c.pending, passed_count: c.passed, failed_count: c.failed,
+          blocked_count: c.blocked, skipped_count: c.skipped, status,
+          summary: c.passed + " of " + n + " passed" + (rest.length ? "; " + rest.join(", ") : "") + ".",
+          completed_at: status === "done" ? (task.status === "done" && task.completed_at ? task.completed_at : now) : (status === "cancelled" ? task.completed_at || now : null),
+        };
+      }
+      const run = input.run;
+      const t = input.task;
+      if (!t) helpers.inputError("task_id", "That task no longer exists.");
+      if (!run || run.task_id !== t.id) helpers.inputError("run_id", "Choose a scenario of this task.");
+      if (run.result !== "pending") helpers.inputError("run_id", "This attempt already has a result. Use Run again for a new attempt.");
+      if (t.status === "cancelled") helpers.actionError("This task is cancelled. Reopen it first.");
+      const profile = input.profiles.length ? input.profiles[0] : null;
+      const runner = profile ? profile.alias : (String(input.email || "").split("@")[0] || "A member");
+      const runValues = {
+        result: input.result, runner_kind: "person", runner, runner_profile_id: profile ? profile.id : null,
+        build_ref: run.build_ref || t.build_ref || null, ran_at: input.now,
+      };
+      const runs = input.task_runs.map((r) => (r.id === run.id ? {...r, result: input.result} : r));
+      return {
+        run: runValues,
+        scenario_id: run.scenario_id,
+        scenario: {last_result: input.result, last_run_at: input.now, last_runner: runner, last_environment_id: t.environment_id},
+        task: taskTally(t, runs, input.now),
+      };
+  - id: update_run
+    kind: update_record
+    table: runs
+    record_id: {bind: input.run_id}
+    values_from: {bind: step.plan.run}
+    values:
+      step_results: {bind: input.step_results, fallback: null}
+      notes: {bind: input.notes, fallback: null}
+      evidence: {bind: input.evidence, fallback: null}
+      issue_url: {bind: input.issue_url, fallback: null}
+  - id: update_scenario
+    kind: update_record
+    table: scenarios
+    record_id: {bind: step.plan.scenario_id}
+    values_from: {bind: step.plan.scenario}
+  - id: update_task
+    kind: update_record
+    table: tasks
+    record_id: {bind: input.task_id}
+    values_from: {bind: step.plan.task}
+result: {step: update_run}

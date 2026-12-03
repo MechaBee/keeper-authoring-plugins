@@ -1,0 +1,51 @@
+view:
+  id: delegate
+  title: Delegate to a Tester team
+  description: Pick what to run on a staging environment. A task opens and the Tester team you choose runs each scenario in a hosted browser and records the results.
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 4
+  icon: bot
+state:
+  source: null
+  suite_id: null
+  scenario_id: null
+route_state:
+  source: {route: source, mode: sync}
+  suite_id: {route: suiteId, mode: sync}
+  scenario_id: {route: scenarioId, mode: sync}
+data_sources:
+  delegate_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: start_task
+      label: Hand to a Tester team
+      description: What to run, where, and which Tester team runs it.
+      input__source: {bind: state.source, fallback: null}
+      input__suite_id: {bind: state.suite_id, fallback: null}
+      input__scenario_id: {bind: state.scenario_id, fallback: null}
+      input__assignee_kind: agent
+      input__for_tester: true
+    action_dialog:
+      layout: steps
+      preview: false
+      hidden_inputs: [assignee_kind, assignee_profile_id, for_tester]
+      done:
+        title: The team has started
+        message: The team runs each pending scenario, records the results with screenshots, and the task turns Done when nothing is pending. You'll get a notice in your inbox when it finishes.
+        links:
+          - {label: Open the task, viewId: task, query: {taskId: {bind: action.result.id}}}
+          - {label: See tasks, viewId: tasks}
+    on_success:
+      - type: provider_action
+        provider: workspace
+        action: start_agent_team_assignment
+        params: {team: {bind: action.input.team}, table: tasks, record_id: {bind: action.result.id}}
+components:
+  flow:
+    kind: flow
+    data_source: delegate_action
+layout:
+  component: flow

@@ -1,0 +1,216 @@
+view:
+  id: suite
+  title: Suite
+exposure: {mcp: true}
+nav:
+  visible: false
+state:
+  suite_id: null
+  active_tab: tasks
+  selected_member_id: null
+route_state:
+  suite_id: {route: suiteId, mode: sync}
+  active_tab: {route: tab, mode: sync}
+data_sources:
+  suite:
+    kind: record
+    table: suites
+    id: {bind: state.suite_id}
+    refresh_on: [state.suite_id]
+  modules:
+    kind: table
+    table: modules
+  environments:
+    kind: table
+    table: environments
+  profiles:
+    kind: table
+    table: member_profiles
+  tasks:
+    kind: table
+    table: tasks
+    filter: {suite_id: {bind: state.suite_id}}
+    sort: {field: created_at, direction: desc}
+    limit: 200
+    refresh_on: [state.suite_id]
+  members:
+    kind: table
+    table: suite_scenarios
+    filter: {suite_id: {bind: state.suite_id}}
+    sort: {field: title, direction: asc}
+    limit: 1000
+    refresh_on: [state.suite_id]
+  selected_member:
+    kind: record
+    table: suite_scenarios
+    id: {bind: state.selected_member_id}
+    refresh_on: [state.selected_member_id]
+  add_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: add_scenarios_to_suite
+      label: Add scenarios
+      input__suite_id: {bind: state.suite_id}
+    action_dialog: {preview: false, hidden_inputs: [suite_id], size: wide}
+    refresh_on: [state.suite_id]
+    on_success:
+      - {type: refresh, data_sources: [members]}
+      - {type: set_state, key: active_tab, value: scenarios}
+  tester_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: start_task
+      label: Run with an agent team
+      description: Starts a task for this scenario and hands it to the Tester team you choose, which runs it in a hosted browser and records the result.
+      input__source: scenario
+      input__scenario_id: {bind: source.selected_member.record.scenario_id, fallback: null}
+      input__environment_id: {bind: source.suite.record.default_environment_id, fallback: null}
+      input__assignee_kind: agent
+      input__for_tester: true
+    action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, area, module_id, scenario_ids, assignee_kind, assignee_profile_id, for_tester]}
+    depends_on: [selected_member, suite]
+    refresh_on: [state.selected_member_id]
+    on_success:
+      - type: provider_action
+        provider: workspace
+        action: start_agent_team_assignment
+        params: {team: {bind: action.input.team}, table: tasks, record_id: {bind: action.result.id}}
+      - type: navigate
+        viewId: task
+        query:
+          taskId: {bind: action.result.id}
+  run_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: start_task
+      label: Run suite
+      input__source: suite
+      input__suite_id: {bind: state.suite_id}
+      input__environment_id: {bind: source.suite.record.default_environment_id, fallback: null}
+    action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, area, module_id, scenario_ids, for_tester, team]}
+    depends_on: [suite]
+    refresh_on: [state.suite_id]
+    on_success:
+      - type: navigate
+        viewId: task
+        query:
+          taskId: {bind: action.result.id}
+components:
+  heading:
+    kind: record_detail
+    table: suites
+    data_source: suite
+    mode: editable
+    save_mode: autosave
+    show_primary_key: false
+    empty_message: This suite doesn't exist.
+    actions_source: [run_action, add_action]
+    actions:
+      - id: delete_suite
+        label: Delete suite
+        appearance: destructive
+        confirm: "Delete this suite? Its scenarios stay; only their membership goes. A suite that has been run can't be deleted; set it inactive instead."
+        action:
+          type: provider_action
+          provider: workspace
+          action: delete_record
+          params:
+            table: suites
+            recordId: {bind: record.id}
+            mode: cascade
+          on_success:
+            - {type: navigate, viewId: suites}
+    header:
+      title_field: {field: name, mode: edit, ui: {edit_flow: click_to_edit}}
+      meta_fields:
+        - {field: active, mode: edit, ui: {show_label: false}}
+        - {field: area, mode: display, ui: {empty_text: ""}}
+        - {field: module_id, mode: display, ui: {empty_text: ""}}
+    sections:
+      - id: about
+        columns: 2
+        fields:
+          - {field: area, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Any area}}
+          - {field: module_id, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Any module}}
+          - {field: default_environment_id, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+      - id: text
+        fields:
+          - {field: description, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: Not written yet.}}
+          - {field: instructions, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: None}}
+  task_table:
+    kind: record_table
+    title: Tasks
+    show_title: false
+    data_source: tasks
+    columns:
+      - {field: created_at, label: Started, width: narrow}
+      - {field: title, label: Task, width: wide, wrap: true, hideable: false}
+      - {field: status, label: Status, width: narrow}
+      - {field: summary, label: Result, wrap: true, empty_text: ""}
+      - {field: build_ref, label: Build, width: narrow, empty_text: ""}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: task
+        query:
+          taskId: {bind: record.id}
+    empty_message: Not run yet.
+  member_table:
+    kind: record_table
+    title: Scenarios
+    show_title: false
+    data_source: members
+    columns:
+      - {field: scenario_id, label: Scenario, width: wide, wrap: true, hideable: false}
+      - {field: added_at, label: Added, width: narrow}
+    search: {enabled: true, placeholder: Search scenarios, fields: [title]}
+    density: compact
+    selection:
+      state_key: selected_member_id
+      desktop: split
+      mobile: page
+      persist: false
+      reconcile: clear
+    detail:
+      table: suite_scenarios
+      data_source: selected_member
+      title: Scenario in this suite
+      mode: read_only
+      show_primary_key: false
+      actions_source: [tester_action]
+      actions:
+        - id: remove_member
+          label: Remove from suite
+          appearance: destructive
+          confirm: "Remove this scenario from the suite? The scenario itself stays."
+          action:
+            type: provider_action
+            provider: workspace
+            action: delete_record
+            params:
+              table: suite_scenarios
+              recordId: {bind: record.id}
+              mode: block
+            on_success:
+              - {type: set_state, key: selected_member_id, value: null}
+              - {type: refresh, data_sources: [members]}
+      fields:
+        - {field: scenario_id, mode: display, ui: {variant: reference_link, reference_link: {detail_view: scenario, query_param: scenarioId}, width: full}}
+        - {field: added_at, mode: display}
+    empty_message: No scenarios in this suite yet. Use Add scenarios above.
+layout:
+  kind: stack
+  gap: md
+  children:
+    - component: heading
+    - kind: tabs
+      state_key: active_tab
+      tabs:
+        - {id: tasks, label: Runs of this suite, icon: history, layout: {component: task_table}}
+        - {id: scenarios, label: Scenarios, icon: list-checks, layout: {component: member_table}}

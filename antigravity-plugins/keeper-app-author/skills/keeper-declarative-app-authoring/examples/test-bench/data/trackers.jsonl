@@ -1,0 +1,1 @@
+{"id": "trk_github", "name": "Product repository", "kind": "github", "location": "example-org/example-app", "url": "https://github.com/example-org/example-app/issues", "conventions": "Title: what broke, where. Body: scenario code, environment, build, steps to reproduce, evidence. Label `bug`."}

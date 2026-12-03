@@ -1,0 +1,88 @@
+view:
+  id: suites
+  title: Suites
+  description: Named sets of scenarios that run together, such as a module's smoke check.
+exposure: {mcp: true}
+nav:
+  group: {id: define, label: What to test, order: 1}
+  order: 20
+  icon: layers
+state:
+  area: null
+route_state:
+  area: {route: area, mode: sync}
+actions:
+  - {id: new_suite, kind: action_set, data_source: new_suite_action}
+filters:
+  - id: area
+    kind: state_select
+    label: Area
+    state_key: area
+    options_source: area_options
+    value_field: value
+    label_field: label
+    clearable: true
+    clear_label: All areas
+data_sources:
+  area_options:
+    kind: table
+    table: filter_options
+    filter: {kind: area}
+    sort: {field: position, direction: asc}
+  modules:
+    kind: table
+    table: modules
+  environments:
+    kind: table
+    table: environments
+  scenarios:
+    kind: table
+    table: scenarios
+    limit: 2000
+  suites:
+    kind: table
+    table: suites
+    where:
+      all:
+        - {field: area, op: equals, value: {bind: state.area}, when_empty: ignore}
+    sort: {field: name, direction: asc}
+    limit: 500
+    refresh_on: [state.area]
+  new_suite_action:
+    kind: provider_resource
+    provider: workspace
+    resource: record_create_action
+    params:
+      table: suites
+      label: New suite
+      fields: name,description,area,module_id,default_environment_id,instructions
+      field__area: {bind: state.area, fallback: null}
+    refresh_on: [state.area]
+    on_success:
+      - type: navigate
+        viewId: suite
+        query:
+          suiteId: {bind: action.result.id}
+components:
+  suite_table:
+    kind: record_table
+    title: Suites
+    show_title: false
+    data_source: suites
+    columns:
+      - {field: name, label: Suite, width: wide, hideable: false}
+      - {field: area, label: Area, width: narrow, empty_text: ""}
+      - {field: module_id, label: Module, width: narrow, empty_text: ""}
+      - {field: default_environment_id, label: Usual environment, width: narrow, empty_text: ""}
+      - {field: active, label: Active, width: narrow}
+    search: {enabled: true, placeholder: Search suites, fields: [name, description]}
+    sort: {enabled: true, default: {field: name, direction: asc}}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: suite
+        query:
+          suiteId: {bind: record.id}
+    empty_message: No suites yet. Make one for scenarios you run together.
+layout:
+  component: suite_table

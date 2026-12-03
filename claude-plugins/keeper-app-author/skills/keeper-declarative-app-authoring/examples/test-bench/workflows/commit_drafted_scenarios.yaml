@@ -1,0 +1,52 @@
+id: commit_drafted_scenarios
+title: Save drafted scenarios
+agent_commit: {task: draft_scenarios}
+input_fields: []
+steps:
+  - id: existing
+    kind: collect_records
+    table: scenarios
+    maxRecords: 5000
+  - id: features
+    kind: collect_records
+    table: features
+    maxRecords: 1000
+  - id: plan
+    kind: script
+    input:
+      drafts: {bind: result.scenarios}
+      existing: {bind: step.existing}
+      features: {bind: step.features}
+      ticket_url: {bind: system.agentRun.input.ticket_url, fallback: null}
+    code: |
+      if (!input.drafts.length) helpers.actionError("Add at least one scenario.");
+      const codes = new Set(input.existing.map((s) => String(s.code).toUpperCase()));
+      const features = new Map(input.features.map((p) => [p.id, p]));
+      const rows = [];
+      for (const d of input.drafts) {
+        const code = String(d.code || "").trim().toUpperCase();
+        if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code)) helpers.actionError("Scenario code " + d.code + ": use capitals and digits joined by hyphens, for example WEB-CHECKOUT-03.");
+        if (codes.has(code)) helpers.actionError(code + " already exists. Pick the next free code.");
+        codes.add(code);
+        if (!String(d.steps || "").trim()) helpers.actionError(code + " needs steps with expected results.");
+        const p = d.feature_id ? features.get(d.feature_id) : null;
+        if (p && d.module_id && p.module_id !== d.module_id) helpers.actionError(code + ": the feature belongs to another module.");
+        rows.push({
+          ...d, code, status: "draft",
+          module_id: d.module_id || (p ? p.module_id : null),
+          area: d.area || (p ? p.area : null),
+          ticket_url: d.ticket_url || input.ticket_url || null,
+        });
+        if (!rows[rows.length - 1].area) helpers.actionError(code + " needs an area.");
+      }
+      return {rows};
+  - id: create
+    kind: create_records
+    table: scenarios
+    records_from: {bind: step.plan.rows}
+  - id: saved
+    kind: script
+    input:
+      rows: {bind: step.create}
+    code: 'return input.rows.map((r) => ({table: "scenarios", recordId: r.id}));'
+result: {step: saved}

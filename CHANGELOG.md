@@ -3,6 +3,20 @@
 All notable changes to the MechaBee Keeper plugins are documented here. Entries without a plugin
 name in the heading are Keeper App Author releases.
 
+## Keeper App Author 1.28.0 - 2026-12-03
+
+- New Test Bench example (`examples/test-bench/`): UI test scenarios grouped into suites, run as
+  tasks on an environment with one pending run per scenario, filled in by people or agents. Shows
+  guided flows, workflow-only task and run records, attempts kept as history, many-to-many suite
+  membership, AI tasks that draft scenarios and record results, and an agent-team hand-over.
+- `reference_exclude.where` narrows the rows an exclusion reads, with literals or `{input: <id>}`
+  from the action's preset params. See `reference/schema/fields.md`.
+- `action_dialog.size: wide` gives an action dialog more room on larger screens, and
+  `input.variant: list` shows multi-value options as checkbox rows with a filter and a selection
+  count.
+- Workflow inputs of type `agent_team` and `action.input` bindings in `on_success`, for handing a
+  record a workflow just created to the agent team the person picked.
+
 ## Keeper App Author 1.27.0 - 2026-11-25
 
 - New `reference_exclude: {table, field}` on workflow input references: the picker leaves out

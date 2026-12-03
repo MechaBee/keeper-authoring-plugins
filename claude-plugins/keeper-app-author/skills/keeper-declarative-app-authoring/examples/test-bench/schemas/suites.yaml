@@ -1,0 +1,40 @@
+table: suites
+version: 2
+primaryKey: id
+idPrefix: ste
+displayField: name
+# A named set of scenarios that are run together, for example "Checkout smoke" or "Mobile
+# release check". Its scenarios are rows of suite_scenarios.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+  channels:
+    direct:
+      operations: [create, update, delete]
+validationPolicy:
+  unique:
+    - {fields: [name], message: Another suite already has this name.}
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: name, type: text, label: Name, required: true, helpText: "For example Checkout smoke."}
+  - {id: description, type: textarea, label: What it checks, contentFormat: markdown}
+  - id: area
+    type: select
+    label: Area
+    options:
+      - {value: web, label: Web app}
+      - {value: mobile, label: Mobile app}
+      - {value: api, label: API}
+      - {value: back_office, label: Back office}
+      - {value: integrations, label: Integrations}
+      - {value: other, label: Other}
+  - {id: module_id, type: reference, label: Module, referenceTable: modules, helpText: "When the suite is about one module."}
+  - {id: default_environment_id, type: reference, label: Usual environment, referenceTable: environments, helpText: "Suggested when you run the suite."}
+  - {id: instructions, type: textarea, label: Instructions for runners, contentFormat: markdown, helpText: "Copied into every task that runs this suite."}
+  - {id: active, type: boolean, label: Active, default: true}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}
+  - {id: updated_at, type: datetime, label: Updated, readonly: true, computed: {kind: now, on: always, format: datetime}}
+relations:
+  - field: module_id
+    references: {table: modules, field: id}
+    onDelete: block

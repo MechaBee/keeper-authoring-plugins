@@ -1,0 +1,256 @@
+view:
+  id: scenario
+  title: Scenario
+exposure: {mcp: true}
+nav:
+  visible: false
+state:
+  scenario_id: null
+  active_tab: runs
+  selected_run_id: null
+route_state:
+  scenario_id: {route: scenarioId, mode: sync}
+  active_tab: {route: tab, mode: sync}
+actions:
+  - id: run_prompt
+    kind: copy_text
+    label: Run with an agent
+    template: run-scenario-prompt
+    agent: true
+    description: Paste into a Claude Code session connected to MechaBee and to the environment, to start a task for this scenario, run it and record the result.
+    values:
+      scenario_id: {bind: state.scenario_id}
+      scenario_code: {bind: source.scenario.record.code}
+      scenario_title: {bind: source.scenario.record.title}
+      agent: {bind: context.agentId}
+      workspace: {bind: context.workspaceId}
+      app: {bind: context.appId}
+    appearance: secondary
+data_sources:
+  scenario:
+    kind: record
+    table: scenarios
+    id: {bind: state.scenario_id}
+    refresh_on: [state.scenario_id]
+  modules:
+    kind: table
+    table: modules
+  features:
+    kind: table
+    table: features
+  environments:
+    kind: table
+    table: environments
+  trackers:
+    kind: table
+    table: trackers
+  tasks:
+    kind: table
+    table: tasks
+    limit: 2000
+  runs:
+    kind: table
+    table: runs
+    filter: {scenario_id: {bind: state.scenario_id}}
+    sort: {field: created_at, direction: desc}
+    limit: 300
+    refresh_on: [state.scenario_id]
+  selected_run:
+    kind: record
+    table: runs
+    id: {bind: state.selected_run_id}
+    refresh_on: [state.selected_run_id]
+  delete_run_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: delete_run
+      label: Delete run
+      input__run_id: {bind: state.selected_run_id}
+    action_dialog: {preview: false}
+    refresh_on: [state.selected_run_id]
+    on_success:
+      - {type: refresh, data_sources: [scenario, runs]}
+  suites:
+    kind: table
+    table: suite_scenarios
+    filter: {scenario_id: {bind: state.scenario_id}}
+    sort: {field: added_at, direction: asc}
+    limit: 200
+    refresh_on: [state.scenario_id]
+  discussion:
+    kind: provider_resource
+    provider: workspace
+    resource: comments
+    params:
+      table: scenario_comments
+      target_id: {bind: state.scenario_id}
+    refresh_on: [state.scenario_id]
+  run_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: start_task
+      label: Run scenario
+      input__source: scenario
+      input__scenario_id: {bind: state.scenario_id}
+      input__environment_id: {bind: source.scenario.record.last_environment_id, fallback: null}
+    action_dialog: {preview: false, hidden_inputs: [source, suite_id, scenario_id, area, module_id, scenario_ids, for_tester, team]}
+    depends_on: [scenario]
+    refresh_on: [state.scenario_id]
+    on_success:
+      - type: navigate
+        viewId: task
+        query:
+          taskId: {bind: action.result.id}
+  suite_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: add_to_suite
+      label: Add to a suite
+      input__scenario_id: {bind: state.scenario_id}
+    action_dialog: {preview: false, hidden_inputs: [scenario_id]}
+    refresh_on: [state.scenario_id]
+    on_success:
+      - {type: refresh, data_sources: [suites]}
+      - {type: set_state, key: active_tab, value: suites}
+  delete_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: delete_scenario
+      label: Delete scenario
+      input__scenario_id: {bind: state.scenario_id}
+    action_dialog: {preview: false, hidden_inputs: [scenario_id]}
+    refresh_on: [state.scenario_id]
+components:
+  heading:
+    kind: record_detail
+    table: scenarios
+    data_source: scenario
+    mode: editable
+    save_mode: autosave
+    show_primary_key: false
+    empty_message: This scenario doesn't exist.
+    header:
+      title_field: {field: title, mode: edit, ui: {edit_flow: click_to_edit}}
+      meta_fields:
+        - {field: code, mode: display, ui: {show_label: false}}
+        - {field: status, mode: edit, ui: {variant: badge, show_label: false}}
+        - {field: last_result, mode: display, ui: {variant: badge, empty_text: Never run}}
+        - {field: last_environment_id, mode: display, ui: {empty_text: "–"}}
+        - {field: last_run_at, mode: display, ui: {empty_text: "–"}}
+    fields: []
+  body:
+    kind: record_detail
+    title: Scenario
+    table: scenarios
+    data_source: scenario
+    mode: editable
+    save_mode: autosave
+    show_primary_key: false
+    actions_source: [run_action, suite_action, delete_action]
+    sections:
+      - id: what
+        columns: 2
+        fields:
+          - {field: area, mode: edit, ui: {edit_flow: click_to_edit}}
+          - {field: module_id, mode: edit, ui: {edit_flow: click_to_edit, empty_text: All modules}}
+          - {field: feature_id, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not one feature}}
+          - {field: priority, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: code, mode: edit, ui: {edit_flow: click_to_edit}}
+          - {field: ticket_url, mode: edit, ui: {edit_flow: click_to_edit, empty_text: None}}
+          - {field: tracker_id, mode: edit, ui: {edit_flow: click_to_edit, empty_text: None}}
+      - id: objective
+        fields:
+          - {field: objective, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit}}
+          - {field: preconditions, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: None}}
+          - {field: key_values, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: None}}
+      - id: steps
+        fields:
+          - {field: steps, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit}}
+          - {field: human_only, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: Nothing; an agent may run every step.}}
+  run_table:
+    kind: record_table
+    title: Runs
+    show_title: false
+    data_source: runs
+    columns:
+      - {field: ran_at, label: Ran, width: narrow, empty_text: Pending}
+      - {field: result, label: Result, width: narrow, hideable: false}
+      - {field: task_id, label: Task, wrap: true, width: wide}
+      - {field: attempt, label: Attempt, width: narrow, align: right}
+      - {field: environment_id, label: Where, width: narrow}
+      - {field: runner, label: By, wrap: true, empty_text: ""}
+      - {field: build_ref, label: Build, width: narrow, empty_text: "", hidden: true}
+    sort: {enabled: false, default: {field: created_at, direction: desc}}
+    column_visibility: {enabled: true}
+    density: compact
+    selection: {state_key: selected_run_id, desktop: split, mobile: page, persist: false, reconcile: clear}
+    detail:
+      table: runs
+      data_source: selected_run
+      actions_source: [delete_run_action]
+      title: Run
+      mode: read_only
+      show_primary_key: false
+      sections:
+        - id: run
+          columns: 2
+          fields:
+            - {field: task_id, mode: display, ui: {variant: reference_link, reference_link: {detail_view: task, query_param: taskId}, width: full}}
+            - {field: result, mode: display, ui: {variant: badge}}
+            - {field: attempt, mode: display}
+            - {field: ran_at, mode: display, ui: {empty_text: Not yet}}
+            - {field: environment_id, mode: display}
+            - {field: runner, mode: display, ui: {empty_text: "–"}}
+            - {field: build_ref, mode: display, ui: {empty_text: "–"}}
+            - {field: issue_url, mode: display, ui: {empty_text: "–"}}
+        - id: results
+          fields:
+            - {field: step_results, mode: display, ui: {variant: markdown, width: full, empty_text: "–"}}
+            - {field: notes, mode: display, ui: {variant: markdown, width: full, empty_text: "–"}}
+            - {field: evidence, mode: display, ui: {variant: markdown, width: full, empty_text: No evidence attached.}}
+    empty_message: Not run yet. Run scenario starts a task for it.
+  suite_table:
+    kind: record_table
+    title: Suites
+    show_title: false
+    data_source: suites
+    columns:
+      - {field: suite_id, label: Suite, width: wide, hideable: false}
+      - {field: added_at, label: Added, width: narrow}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: suite
+        query:
+          suiteId: {bind: record.suite_id}
+    empty_message: Not in any suite. Add to a suite to run it with others.
+  discussion_thread:
+    kind: comments
+    title: Comments
+    data_source: discussion
+    placeholder: Add a comment. Agents read these.
+    empty_message: No comments yet.
+layout:
+  kind: stack
+  gap: md
+  children:
+    - component: heading
+    - kind: split
+      direction: horizontal
+      sizes: [3, 2]
+      children:
+        - component: body
+        - component: discussion_thread
+    - kind: tabs
+      state_key: active_tab
+      tabs:
+        - {id: runs, label: Runs, icon: history, layout: {component: run_table}}
+        - {id: suites, label: Suites, icon: layers, layout: {component: suite_table}}

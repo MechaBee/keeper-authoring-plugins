@@ -1,0 +1,274 @@
+view:
+  id: catalogue
+  title: Catalogue
+  description: Modules and features scenarios test, the environments they run on, and where tickets live.
+exposure: {mcp: true}
+nav:
+  group: {id: setup, label: Setup, order: 3}
+  order: 50
+  icon: boxes
+state:
+  active_tab: modules
+  selected_module_id: null
+  selected_feature_id: null
+  selected_environment_id: null
+  selected_tracker_id: null
+route_state:
+  active_tab: {route: tab, mode: sync}
+data_sources:
+  modules:
+    kind: table
+    table: modules
+    sort: {field: name, direction: asc}
+  selected_module:
+    kind: record
+    table: modules
+    id: {bind: state.selected_module_id}
+    refresh_on: [state.selected_module_id]
+  features:
+    kind: table
+    table: features
+    sort: {field: name, direction: asc}
+  selected_feature:
+    kind: record
+    table: features
+    id: {bind: state.selected_feature_id}
+    refresh_on: [state.selected_feature_id]
+  environments:
+    kind: table
+    table: environments
+    sort: {field: name, direction: asc}
+  selected_environment:
+    kind: record
+    table: environments
+    id: {bind: state.selected_environment_id}
+    refresh_on: [state.selected_environment_id]
+  trackers:
+    kind: table
+    table: trackers
+    sort: {field: name, direction: asc}
+  selected_tracker:
+    kind: record
+    table: trackers
+    id: {bind: state.selected_tracker_id}
+    refresh_on: [state.selected_tracker_id]
+  new_module:
+    kind: provider_resource
+    provider: workspace
+    resource: record_create_action
+    params:
+      table: modules
+      label: Add module
+      fields: name,code
+    on_success:
+      - {type: refresh, data_sources: [modules]}
+  new_feature:
+    kind: provider_resource
+    provider: workspace
+    resource: record_create_action
+    params:
+      table: features
+      label: Add feature
+      fields: name,module_id,feature_key,area,entry_path,notes
+    on_success:
+      - {type: refresh, data_sources: [features]}
+  new_environment:
+    kind: provider_resource
+    provider: workspace
+    resource: record_create_action
+    params:
+      table: environments
+      label: Add environment
+      fields: name,kind,base_url,how_to_reach
+    on_success:
+      - {type: refresh, data_sources: [environments]}
+  new_tracker:
+    kind: provider_resource
+    provider: workspace
+    resource: record_create_action
+    params:
+      table: trackers
+      label: Add tracker
+      fields: name,kind,location,url,conventions
+    on_success:
+      - {type: refresh, data_sources: [trackers]}
+components:
+  module_table:
+    kind: record_table
+    title: Modules
+    show_title: false
+    data_source: modules
+    actions_source: [new_module]
+    columns:
+      - {field: name, label: Module, width: wide, hideable: false}
+      - {field: code, label: Code, width: narrow}
+      - {field: active, label: Active, width: narrow}
+    density: compact
+    selection: {state_key: selected_module_id, desktop: split, mobile: page, reconcile: clear}
+    detail:
+      table: modules
+      data_source: selected_module
+      actions:
+        - id: delete_module
+          label: Delete module
+          appearance: destructive
+          confirm: "Delete this module? A module still used by a feature, scenario or suite can't be deleted; set it inactive instead."
+          action:
+            type: provider_action
+            provider: workspace
+            action: delete_record
+            params:
+              table: modules
+              recordId: {bind: record.id}
+              mode: block
+            on_success:
+              - {type: set_state, key: selected_module_id, value: null}
+              - {type: refresh, data_sources: [modules]}
+      title: Module
+      mode: editable
+      save_mode: autosave
+      show_primary_key: false
+      fields:
+        - {field: name, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: code, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: active, mode: edit}
+    empty_message: No modules yet.
+  feature_table:
+    kind: record_table
+    title: Features
+    show_title: false
+    data_source: features
+    actions_source: [new_feature]
+    columns:
+      - {field: name, label: Feature, width: wide, hideable: false}
+      - {field: module_id, label: Module, width: narrow}
+      - {field: feature_key, label: Key}
+      - {field: area, label: Area, width: narrow}
+      - {field: active, label: Active, width: narrow}
+    density: compact
+    selection: {state_key: selected_feature_id, desktop: split, mobile: page, reconcile: clear}
+    detail:
+      table: features
+      data_source: selected_feature
+      actions:
+        - id: delete_feature
+          label: Delete feature
+          appearance: destructive
+          confirm: "Delete this feature? A feature still used by a scenario can't be deleted; set it inactive instead."
+          action:
+            type: provider_action
+            provider: workspace
+            action: delete_record
+            params:
+              table: features
+              recordId: {bind: record.id}
+              mode: block
+            on_success:
+              - {type: set_state, key: selected_feature_id, value: null}
+              - {type: refresh, data_sources: [features]}
+      title: Feature
+      mode: editable
+      save_mode: autosave
+      show_primary_key: false
+      fields:
+        - {field: name, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: module_id, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: feature_key, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: area, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: entry_path, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+        - {field: active, mode: edit}
+        - {field: notes, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: None}}
+    empty_message: No features yet.
+  environment_table:
+    kind: record_table
+    title: Environments
+    show_title: false
+    data_source: environments
+    actions_source: [new_environment]
+    columns:
+      - {field: name, label: Environment, width: wide, hideable: false}
+      - {field: kind, label: Kind, width: narrow}
+      - {field: base_url, label: Base URL, empty_text: ""}
+      - {field: active, label: Active, width: narrow}
+    density: compact
+    selection: {state_key: selected_environment_id, desktop: split, mobile: page, reconcile: clear}
+    detail:
+      table: environments
+      data_source: selected_environment
+      actions:
+        - id: delete_environment
+          label: Delete environment
+          appearance: destructive
+          confirm: "Delete this environment? One that has runs, tasks or is a suite's usual environment can't be deleted; set it inactive instead."
+          action:
+            type: provider_action
+            provider: workspace
+            action: delete_record
+            params:
+              table: environments
+              recordId: {bind: record.id}
+              mode: block
+            on_success:
+              - {type: set_state, key: selected_environment_id, value: null}
+              - {type: refresh, data_sources: [environments]}
+      title: Environment
+      mode: editable
+      save_mode: autosave
+      show_primary_key: false
+      fields:
+        - {field: name, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: kind, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: base_url, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+        - {field: active, mode: edit}
+        - {field: how_to_reach, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: Not written yet.}}
+    empty_message: No environments yet.
+  tracker_table:
+    kind: record_table
+    title: Trackers
+    show_title: false
+    data_source: trackers
+    actions_source: [new_tracker]
+    columns:
+      - {field: name, label: Tracker, width: wide, hideable: false}
+      - {field: kind, label: Kind, width: narrow}
+      - {field: location, label: Location}
+    density: compact
+    selection: {state_key: selected_tracker_id, desktop: split, mobile: page, reconcile: clear}
+    detail:
+      table: trackers
+      data_source: selected_tracker
+      actions:
+        - id: delete_tracker
+          label: Delete tracker
+          appearance: destructive
+          confirm: "Delete this tracker? One still used by a scenario can't be deleted."
+          action:
+            type: provider_action
+            provider: workspace
+            action: delete_record
+            params:
+              table: trackers
+              recordId: {bind: record.id}
+              mode: block
+            on_success:
+              - {type: set_state, key: selected_tracker_id, value: null}
+              - {type: refresh, data_sources: [trackers]}
+      title: Tracker
+      mode: editable
+      save_mode: autosave
+      show_primary_key: false
+      fields:
+        - {field: name, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: kind, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: location, mode: edit, ui: {edit_flow: click_to_edit}}
+        - {field: url, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+        - {field: conventions, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: Not written yet.}}
+    empty_message: No trackers yet.
+layout:
+  kind: tabs
+  state_key: active_tab
+  tabs:
+    - {id: modules, label: Modules, icon: building-2, layout: {component: module_table}}
+    - {id: features, label: Features, icon: package, layout: {component: feature_table}}
+    - {id: environments, label: Environments, icon: server, layout: {component: environment_table}}
+    - {id: trackers, label: Trackers, icon: github, layout: {component: tracker_table}}

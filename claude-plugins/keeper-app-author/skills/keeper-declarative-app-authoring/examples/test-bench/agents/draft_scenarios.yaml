@@ -1,0 +1,51 @@
+id: draft_scenarios
+title: Draft test scenarios
+description: "Use when the person asks to add UI test scenarios to Test Bench, for example from a GitHub ticket, a pull request or a feature just built. Before preparing, read the ticket or the code so you know the flow, the key field values and what should happen at each step. Adds the scenarios as drafts for a person to mark ready."
+kind: task
+exposure: {mcp: true}
+allowed_roles: [editor, developer, admin]
+input:
+  - {id: ticket_url, type: text, label: Ticket, helpText: "The issue or pull request the scenarios cover."}
+context:
+  modules:
+    kind: table
+    table: modules
+    fields: [name, code, active]
+    sort: {field: name, direction: asc}
+    limit: 100
+    label: Modules
+  features:
+    kind: table
+    table: features
+    fields: [name, module_id, feature_key, area, entry_path]
+    sort: {field: name, direction: asc}
+    limit: 300
+    label: Features
+  trackers:
+    kind: table
+    table: trackers
+    fields: [name, kind, location, url, conventions]
+    limit: 20
+    label: Where tickets live
+  scenarios:
+    kind: table
+    table: scenarios
+    fields: [code, title, area, module_id, feature_id, status, ticket_url]
+    sort: {field: code, direction: asc}
+    limit: 500
+    label: Existing scenarios
+guide: ai/draft-scenarios.md
+executor: {kind: agent}
+output:
+  records:
+    scenarios:
+      table: scenarios
+      many: true
+      max: 15
+      fields: [code, title, area, module_id, feature_id, priority, objective, preconditions, key_values, steps, human_only, ticket_url, tracker_id]
+      constraints:
+        module_id: {in: context.modules}
+        feature_id: {in: context.features}
+        tracker_id: {in: context.trackers}
+commit: {mode: on_result, workflow: commit_drafted_scenarios}
+limits: {timeout_s: 3600}

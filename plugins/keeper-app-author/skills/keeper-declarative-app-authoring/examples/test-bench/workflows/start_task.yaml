@@ -1,0 +1,204 @@
+id: start_task
+title: Run scenarios
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Task started. Each scenario has a pending run.
+invalidate: "*"
+input_fields:
+  # Set by the button that opens the dialog: Run suite, Run scenario or Run selected.
+  - id: source
+    type: select
+    label: Run
+    required: true
+    options:
+      - {value: suite, label: A suite}
+      - {value: scenario, label: One scenario}
+      - {value: selected, label: Selected scenarios}
+  - {id: suite_id, type: reference, label: Suite, referenceTable: suites, reference_where: {active: true}, visible_when: [{field: source, operator: equals, value: suite}]}
+  - {id: scenario_id, type: reference, label: Scenario, referenceTable: scenarios, visible_when: [{field: source, operator: equals, value: scenario}]}
+  - id: area
+    type: select
+    label: Area
+    helpText: "Narrows the scenario list."
+    visible_when: [{field: source, operator: equals, value: selected}]
+    options:
+      - {value: web, label: Web app}
+      - {value: mobile, label: Mobile app}
+      - {value: api, label: API}
+      - {value: back_office, label: Back office}
+      - {value: integrations, label: Integrations}
+      - {value: other, label: Other}
+  - {id: module_id, type: reference, label: Module, referenceTable: modules, reference_where: {active: true}, helpText: "Narrows the scenario list.", visible_when: [{field: source, operator: equals, value: selected}]}
+  - id: scenario_ids
+    type: reference
+    label: Scenarios
+    referenceTable: scenarios
+    multiple: true
+    reference_where: {status: ready}
+    reference_filters:
+      - {record_field: area, value_field: area, when_empty: all}
+      - {record_field: module_id, value_field: module_id, when_empty: all}
+    helpText: "Ready scenarios only."
+    visible_when: [{field: source, operator: equals, value: selected}]
+  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true, reference_where: {active: true}, helpText: "It must already be up on the build you want to test."}
+  - {id: build_ref, type: text, label: Build, helpText: "Release, branch or commit under test, for example 1.174.7."}
+  - id: assignee_kind
+    type: select
+    label: Run by
+    required: true
+    default: agent
+    options:
+      - {value: agent, label: An agent}
+      - {value: person, label: A person}
+  - {id: assignee_profile_id, type: reference, label: Person, referenceTable: member_profiles, visible_when: [{field: assignee_kind, operator: equals, value: person}]}
+  - {id: instructions, type: textarea, label: Instructions, placeholder: "Anything the runner should know. The suite's own instructions are added."}
+  # Set by Delegate and Run with an agent team: the task goes to a hosted Tester team, which browses
+  # from the cloud, so it can't reach a developer machine.
+  - {id: for_tester, type: boolean, label: For a Tester team}
+  # The Tester teams switched on in Manage → Agent teams; the view's follow-up hands the task to it.
+  - {id: team, type: agent_team, label: Who runs it, only: [tester], helpText: "The Tester teams switched on for this app.", visible_when: [{field: for_tester, operator: equals, value: true}]}
+input_sections:
+  - {id: what, title: What to run, description: "A suite, one scenario, or ready scenarios you pick.", fields: [source], columns: 1}
+  - {id: suite, title: Suite, description: "Its ready scenarios run; drafts and retired ones are left out.", fields: [suite_id], columns: 1, visible_when: [{field: source, operator: equals, value: suite}]}
+  - {id: scenario, title: Scenario, fields: [scenario_id], columns: 1, visible_when: [{field: source, operator: equals, value: scenario}]}
+  - {id: selection, title: Scenarios, description: "Narrow by area and module, then pick ready scenarios.", fields: [area, module_id, scenario_ids], columns: 1, visible_when: [{field: source, operator: equals, value: selected}]}
+  - {id: where, title: Environment, description: "Where they run. It must already be up: a task doesn't deploy it.", fields: [environment_id, build_ref], columns: 1}
+  - {id: who, title: Runner, description: "Who runs it and what they should know.", fields: [team, assignee_kind, assignee_profile_id, instructions], columns: 1}
+steps:
+  - id: profiles
+    kind: collect_records
+    table: member_profiles
+    filter: {user_id: {bind: system.actorUserId}}
+    maxRecords: 1
+  - id: flags
+    kind: script
+    input:
+      source: {bind: input.source}
+      suite_id: {bind: input.suite_id, fallback: null}
+    code: 'return {is_suite: input.source === "suite" && Boolean(input.suite_id)};'
+  - id: suite
+    kind: get_record
+    table: suites
+    record_id: {bind: input.suite_id}
+    when: {bind: step.flags.is_suite}
+  - id: members
+    kind: collect_records
+    table: suite_scenarios
+    filter: {suite_id: {bind: input.suite_id}}
+    maxRecords: 2000
+    when: {bind: step.flags.is_suite}
+  - id: scenarios
+    kind: collect_records
+    table: scenarios
+    maxRecords: 5000
+  - id: environment
+    kind: get_record
+    table: environments
+    record_id: {bind: input.environment_id}
+  - id: plan
+    kind: script
+    label: Pick the scenarios
+    input:
+      source: {bind: input.source}
+      suite: {bind: step.suite, fallback: null}
+      members: {bind: step.members, fallback: null}
+      scenario_id: {bind: input.scenario_id, fallback: null}
+      scenario_ids: {bind: input.scenario_ids, fallback: null}
+      scenarios: {bind: step.scenarios}
+      environment: {bind: step.environment, fallback: null}
+      assignee_kind: {bind: input.assignee_kind}
+      assignee_profile_id: {bind: input.assignee_profile_id, fallback: null}
+      instructions: {bind: input.instructions, fallback: null}
+      profiles: {bind: step.profiles}
+      for_tester: {bind: input.for_tester, fallback: false}
+      team: {bind: input.team, fallback: null}
+      today: {bind: system.nowLocal}
+    code: |
+      const env = input.environment;
+      if (!env) helpers.inputError("environment_id", "That environment no longer exists.");
+      if (input.for_tester === true && !input.team) {
+        helpers.inputError("team", "Choose the team that runs it.");
+      }
+      if (input.for_tester === true && env.kind === "local") {
+        helpers.inputError("environment_id", "The Tester browses from the cloud and can't reach a developer machine. Choose a staging environment.");
+      }
+      if (input.for_tester === true && input.assignee_kind !== "agent") {
+        helpers.inputError("assignee_kind", "The Tester is an agent: leave Run by on An agent.");
+      }
+      if (input.assignee_kind === "person" && !input.assignee_profile_id) {
+        helpers.inputError("assignee_profile_id", "Choose who runs it, or leave it to an agent.");
+      }
+      const byId = new Map(input.scenarios.map((s) => [s.id, s]));
+      let picked = [];
+      let title = "";
+      let extra = "";
+      if (input.source === "suite") {
+        const suite = input.suite;
+        if (!suite) helpers.inputError("suite_id", "Choose a suite.");
+        const all = (input.members || []).map((m) => byId.get(m.scenario_id)).filter(Boolean);
+        picked = all.filter((s) => s.status === "ready");
+        if (!picked.length) helpers.inputError("suite_id", "This suite has no ready scenarios.");
+        const left = all.length - picked.length;
+        title = suite.name;
+        extra = String(suite.instructions || "").trim();
+        if (left) extra = (extra ? extra + "\n\n" : "") + left + " scenario(s) of the suite are not ready and are left out.";
+      } else if (input.source === "scenario") {
+        const s = byId.get(input.scenario_id);
+        if (!s) helpers.inputError("scenario_id", "Choose a scenario.");
+        if (s.status === "retired") helpers.inputError("scenario_id", "This scenario is retired. Set it back to Ready to run it.");
+        picked = [s];
+        title = s.code;
+      } else {
+        const ids = Array.from(new Set(input.scenario_ids || []));
+        picked = ids.map((id) => byId.get(id)).filter(Boolean);
+        if (!picked.length) helpers.inputError("scenario_ids", "Choose at least one scenario.");
+        picked.sort((a, b) => String(a.code).localeCompare(String(b.code)));
+        title = picked.length === 1 ? picked[0].code : picked.length + " scenarios";
+      }
+      const own = String(input.instructions || "").trim();
+      const instructions = [own, extra].filter(Boolean).join("\n\n") || null;
+      const n = picked.length;
+      return {
+        task: {
+          title: title + " on " + env.name + " · " + String(input.today).slice(0, 10),
+          source: input.source,
+          suite_id: input.source === "suite" ? input.suite.id : null,
+          assignee_kind: input.assignee_kind,
+          assignee_profile_id: input.assignee_kind === "person" ? input.assignee_profile_id : null,
+          instructions,
+          status: "queued",
+          scenario_count: n, pending_count: n, passed_count: 0, failed_count: 0, blocked_count: 0, skipped_count: 0,
+          summary: "0 of " + n + " passed; " + n + " pending.",
+          created_by_profile_id: input.profiles.length ? input.profiles[0].id : null,
+        },
+        scenarios: picked.map((s) => ({id: s.id, code: s.code})),
+      };
+  - id: task
+    kind: create_record
+    table: tasks
+    values_from: {bind: step.plan.task}
+    values:
+      environment_id: {bind: input.environment_id}
+      build_ref: {bind: input.build_ref, fallback: null}
+  - id: run_rows
+    kind: script
+    input:
+      task_id: {bind: step.task.id}
+      scenarios: {bind: step.plan.scenarios}
+      environment_id: {bind: input.environment_id}
+      build_ref: {bind: input.build_ref, fallback: null}
+    code: |
+      return {rows: input.scenarios.map((s) => ({
+        title: s.code + " · attempt 1", task_id: input.task_id, scenario_id: s.id,
+        environment_id: input.environment_id, attempt: 1, result: "pending", build_ref: input.build_ref || null,
+      }))};
+  - id: runs
+    kind: create_records
+    table: runs
+    records_from: {bind: step.run_rows.rows}
+  - id: done
+    kind: script
+    input:
+      id: {bind: step.task.id}
+    code: 'return {id: input.id};'
+result: {step: done}

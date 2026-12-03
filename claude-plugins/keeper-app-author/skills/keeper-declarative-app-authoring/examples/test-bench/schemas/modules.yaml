@@ -1,0 +1,17 @@
+table: modules
+version: 2
+primaryKey: id
+idPrefix: mod
+displayField: name
+# The parts of the product scenarios test, each owned and released on its own, for example Checkout or Accounts.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+validationPolicy:
+  unique:
+    - {fields: [code], message: Another module already uses this code.}
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: name, type: text, label: Name, required: true, helpText: "How people call it, for example Checkout or Accounts."}
+  - {id: code, type: text, label: Code, required: true, helpText: "Short and stable, used in scenario codes, for example checkout or accounts."}
+  - {id: active, type: boolean, label: Active, default: true}
