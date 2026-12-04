@@ -1,0 +1,42 @@
+view:
+  id: propose_tests
+  title: Have a Tester propose tests
+  description: A Tester team explores a site and adds a few scenarios as Draft for you to review. A good first job for a new Tester.
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 5
+  icon: globe
+state:
+  environment_id: null
+route_state:
+  environment_id: {route: environmentId, mode: sync}
+data_sources:
+  propose_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: propose_tests
+      label: Hand the site to the Tester
+      description: Which site, what to look at, and which Tester team explores it.
+      input__environment_id: {bind: state.environment_id, fallback: null}
+    action_dialog:
+      layout: steps
+      preview: false
+      done:
+        title: The Tester is exploring
+        message: It adds the scenarios it proposes as Draft and sends a summary to your inbox. Read them, fix what's off and set the good ones to Ready.
+        links:
+          - {label: See draft scenarios, viewId: scenarios, query: {status: draft}}
+          - {label: Back to Start here, viewId: start}
+    on_success:
+      - type: provider_action
+        provider: workspace
+        action: start_agent_team_assignment
+        params: {team: {bind: action.input.team}, table: environments, record_id: {bind: action.result.id}}
+components:
+  flow:
+    kind: flow
+    data_source: propose_action
+layout:
+  component: flow

@@ -23,6 +23,7 @@ components:
     description: Each flow walks you through it. Nothing is saved until the last step.
     presentation: {variant: cards}
     items:
+      - {id: propose, kind: link, label: Have a Tester propose tests, viewId: propose_tests}
       - {id: add, kind: link, label: Add a scenario, viewId: add_scenario}
       - {id: run, kind: link, label: Run tests, viewId: run_tests}
       - {id: delegate, kind: link, label: Delegate to a Tester team, viewId: delegate}

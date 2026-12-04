@@ -5,7 +5,7 @@ actor_required: true
 success_message: Scenario added.
 invalidate: "*"
 input_fields:
-  - {id: module_id, type: reference, label: Module, referenceTable: modules, required: true, reference_where: {active: true}}
+  - {id: module_id, type: reference, label: Module, referenceTable: modules, required: true, reference_where: {active: true}, input: {no_options_text: "No modules yet. Add one in Setup › Catalogue first, for example Checkout or Accounts."}}
   - id: feature_id
     type: reference
     label: Feature

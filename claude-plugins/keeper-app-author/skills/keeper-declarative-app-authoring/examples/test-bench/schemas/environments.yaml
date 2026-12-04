@@ -24,4 +24,6 @@ fields:
       - {value: other, label: Other}
   - {id: base_url, type: text, label: Base URL, helpText: "For example https://staging.example.com."}
   - {id: how_to_reach, type: textarea, label: How to reach it, contentFormat: markdown, helpText: "What a tester needs to open and use it: sign-in, test data, anything a run uses up. Not how to deploy it."}
+  # Set by Propose tests: what the Tester team should explore when it is handed this environment.
+  - {id: explore_focus, type: textarea, label: What to explore next, helpText: "What the Tester looks at when it is asked to propose tests here, for example the checkout or the sign-up form."}
   - {id: active, type: boolean, label: Active, default: true}

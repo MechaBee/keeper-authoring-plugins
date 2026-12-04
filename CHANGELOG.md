@@ -3,6 +3,18 @@
 All notable changes to the MechaBee Keeper plugins are documented here. Entries without a plugin
 name in the heading are Keeper App Author releases.
 
+## Keeper App Author 1.30.0 - 2026-12-04
+
+- Test Bench example: new **Have a Tester propose tests** flow (`views/propose_tests.yaml`,
+  `workflows/propose_tests.yaml`). Pick an environment and, optionally, what to explore; a Tester
+  team explores the site and adds a few Draft scenarios. The environment keeps what was asked
+  (`explore_focus`). The guide has a new "Your Tester team" section.
+- Test Bench example: the catalogue view routes the selected environment as `environmentId`, so a
+  hand-over of an environment to a team finds an agent-shared view of it. Without this the
+  hand-over was refused after the record was saved.
+- `reference/application/notifications.md`: an agent acting for a person is shown as
+  "Writer (on behalf of Ana Diaz)".
+
 ## Keeper App Author 1.29.1 - 2026-12-03
 
 - Issue Tracker example: the Issues view's AI menu has a new **File an issue in this project**

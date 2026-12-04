@@ -7,7 +7,7 @@ results. Each scenario keeps its latest result, where it ran and who ran it.
 
 ## What it shows
 
-- **Guided flows** (`start`, `add_scenario`, `run_tests`, `delegate`): step dialogs with a done
+- **Guided flows** (`start`, `add_scenario`, `run_tests`, `delegate`, `propose_tests`): step dialogs with a done
   screen, started from a card toolbar. Nothing is saved until the last step.
 - **Workflow-only state**: tasks, runs and every count on them are written only by workflows
   (`start_task`, `record_result`, `retry_run`, `set_task_status`, `delete_run`,

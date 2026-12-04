@@ -27,7 +27,7 @@ input_fields:
       - {record_field: module_id, value_field: module_id, when_empty: all}
     helpText: "Ready scenarios only."
     visible_when: [{field: source, operator: equals, value: selected}]
-  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true, reference_where: {active: true}, helpText: "It must already be up on the build you want to test."}
+  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true, reference_where: {active: true}, helpText: "It must already be up on the build you want to test.", input: {no_options_text: "No environments yet. Add one in Setup › Catalogue: where the site runs and how to reach it."}}
   - {id: build_ref, type: text, label: Build, helpText: "Release, branch or commit under test, for example 1.174.7."}
   - id: assignee_kind
     type: select

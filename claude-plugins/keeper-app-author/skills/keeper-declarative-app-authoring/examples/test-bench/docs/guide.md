@@ -69,6 +69,27 @@ results and evidence.
 - **Draft with an agent** on Scenarios drafts new scenarios from a ticket.
   They arrive as Draft.
 
+## Your Tester team
+
+A Tester team is an AI tester that works in a hosted browser. An app admin
+switches it on in Manage → Agent teams, with the sites it may open and, when
+a site needs one, a test account.
+
+- **Have a Tester propose tests** is a good first job. Pick the environment
+  and, if you like, what to look at. The Tester explores the site and adds a
+  few scenarios as **Draft**. Read them, fix what's off, and set the good ones
+  to Ready. What you asked it to explore stays on the environment.
+- **Delegate to a Tester team** runs Ready scenarios. The Tester follows each
+  scenario's steps and records passed, failed or blocked, with screenshots.
+- **It gets faster.** The first run of a scenario explores the page and saves
+  a script; later runs replay that script, which is quicker and costs less.
+  When the page has changed, the Tester notices and explores again.
+- **What stops it.** One-time codes, CAPTCHAs, "Sign in with Google" and steps
+  a scenario marks for a person. It records those scenarios as blocked and says
+  why.
+- **What it costs.** Each run uses AI credit, up to the limit shown before you
+  hand work over. You get a summary in your inbox when it finishes.
+
 ## Deleting
 
 **Delete scenario** removes the scenario with all its runs and comments,

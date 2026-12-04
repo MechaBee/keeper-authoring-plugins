@@ -1,0 +1,36 @@
+id: propose_tests
+title: Have a Tester propose tests
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: The Tester has the environment.
+invalidate: "*"
+input_fields:
+  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true, reference_where: {active: true}, helpText: "The site it explores. It must be up.", input: {no_options_text: "No environments yet. Add one in Setup › Catalogue: where the site runs and how to reach it."}}
+  - {id: focus, type: textarea, label: What to explore, placeholder: "The main things a visitor does on the site.", helpText: "Leave it empty for the main flows, or name a part: the checkout, the sign-up form."}
+  - {id: team, type: agent_team, label: Who explores it, required: true, only: [tester], helpText: "The Tester teams switched on for this app."}
+input_sections:
+  - {id: where, title: Where, description: "The site the Tester explores.", fields: [environment_id], columns: 1}
+  - {id: what, title: What, description: "It adds a few scenarios as Draft for you to review; it runs nothing.", fields: [focus, team], columns: 1}
+steps:
+  - id: environment
+    kind: get_record
+    table: environments
+    record_id: {bind: input.environment_id}
+  - id: plan
+    kind: script
+    input:
+      environment: {bind: step.environment, fallback: null}
+      focus: {bind: input.focus, fallback: null}
+    code: |
+      const env = input.environment;
+      if (!env) helpers.inputError("environment_id", "That environment no longer exists.");
+      if (env.kind === "local") helpers.inputError("environment_id", "A Tester team can't reach a developer machine. Pick a staging environment.");
+      if (!String(env.base_url || "").trim()) helpers.inputError("environment_id", "Give this environment a Base URL in Setup › Catalogue first.");
+      const focus = String(input.focus || "").trim();
+      return {explore_focus: focus || "The main things a visitor does on the site."};
+  - id: update
+    kind: update_record
+    table: environments
+    record_id: {bind: input.environment_id}
+    values_from: {bind: step.plan}
+result: {step: update}

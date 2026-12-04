@@ -111,7 +111,7 @@ App managers can connect a topic to a Discord channel on the app's manage page. 
 message names the record and every person it concerns, by role, with a link to the record:
 
 > **Review: ISS#1 Board cards show the assignee**
-> **Waiting on** Kim Lee and Sam Park · **Reviewer** Kim Lee · **By** Writer for Ana Diaz
+> **Waiting on** Kim Lee and Sam Park · **Reviewer** Kim Lee · **By** Writer (on behalf of Ana Diaz)
 > *Issues*
 
 - The title is the ask's `action` (or the topic's label) and the record's name: its table's
@@ -119,7 +119,7 @@ message names the record and every person it concerns, by role, with a link to t
   record has a name shows no description: the title says what to do. Without a name the topic's
   `description` explains it.
 - People appear as fields under their role, by full name, never email; past two names the rest
-  are counted ("and 3 others"). Every message names who acted (**By**; "Writer for Ana Diaz" when
+  are counted ("and 3 others"). Every message names who acted (**By**; "Writer (on behalf of Ana Diaz)" when
   an agent acted for a person), an ask names who it is **Waiting on**, and a comment reply names whom
   it is **Replying to**. The app adds its own roles with `channels.people`.
 - Links name the workspace owner by an opaque key, never by email: a channel may be read by
