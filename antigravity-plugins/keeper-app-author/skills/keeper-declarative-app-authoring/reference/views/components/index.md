@@ -14,6 +14,7 @@
 | Record markdown | [Markdown panel](markdown-panel.md) |
 | AI task runs, proposal review | [AI task runs](agent-task-runs.md) |
 | Automation runs on one record, for app admins | [Automation runs](automation-runs.md) |
+| Agent team schedules: what runs when, pause, edit, run now | [Agent team schedules](agent-team-schedules.md) |
 | Legacy agent invocation | [Agent action panel](agent-action-panel.md) |
 | Local controls; flow cards on a work-with page | [Toolbar](toolbar.md), [action bar](action-bar.md) |
 | Pivot tables, totals, tiles and charts over every readable row | [Report](report.md) |

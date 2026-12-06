@@ -90,6 +90,25 @@ a site needs one, a test account.
 - **What it costs.** Each run uses AI credit, up to the limit shown before you
   hand work over. You get a summary in your inbox when it finishes.
 
+## Run tests on a schedule
+
+Editors and admins can have a Tester team run the same tests again and again,
+for example every weekday morning on staging.
+
+- In **Delegate to a Tester team**, pick what to run, where and which team as
+  usual. On the last step choose **Repeat** instead of Now: how often, at what
+  time and until when. Nothing runs yet; the first run is shown when you save.
+- Each run opens a new task, hands it to the team and uses the AI credit of
+  whoever saved the schedule last. A run is skipped, with a notice, when that
+  credit is too low. When runs keep failing to start, for example because the
+  scenario was retired or the environment removed, the schedule pauses.
+- **Scheduled runs** lists the schedules: when the next run is, until when,
+  how the last one went (with a link to its task) and whose credit it uses.
+  Pause, resume, edit, run now or remove one there. Edit opens Delegate filled
+  in; saving changes that schedule.
+- Every schedule has an end date. When it passes, the schedule ends and you
+  get a notice; edit it to run longer.
+
 ## Deleting
 
 **Delete scenario** removes the scenario with all its runs and comments,

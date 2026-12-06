@@ -19,6 +19,9 @@ results. Each scenario keeps its latest result, where it ran and who ran it.
   by `commit_drafted_scenarios`) and `record_results` (fills a task's pending runs, committed by
   `commit_results`), plus copy-prompt buttons for a coding agent and an agent-team hand-over
   (`start_agent_team_assignment`) from the Delegate flow and the suite page.
+- **Scheduled flow runs**: the Delegate source is `schedulable: true`, so editors can pick Repeat
+  and have a Tester team run the same tests on a schedule; `scheduled_runs` lists them with an
+  `agent_team_schedules` component that links each run's task.
 - **Setup in tabs**: `catalogue` keeps modules, features, environments and trackers as split
   record tables; `team` gives members the alias shown on runs.
 - **Comments** on scenarios (`scenario_comments`, role `comment`) that agents read.

@@ -19,6 +19,7 @@ data_sources:
     kind: provider_resource
     provider: workspace
     resource: workflow_action
+    schedulable: true
     params:
       workflow_id: start_task
       label: Hand to a Tester team

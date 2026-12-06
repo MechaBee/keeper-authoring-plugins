@@ -101,9 +101,9 @@ key the step does not expose.
 | `ai` | Classify, extract or draft into a typed result. See [AI steps](#ai-steps). |
 | `run_workflow` | `{workflow, input, id?}`: the only way to write. Name it with `id` to read the workflow's `result`. |
 | `set` | `{values}`. With `id`: named values. Without `id`, directly in a branch case: sets the branch outputs. |
-| `notify` | `{topic, record, text?}`: post an update on a postable topic. |
-| `assign_team` | `{team, record, message?}`: give a record to an agent team. Does not wait. |
-| `start_automation` | `{automation, record}`: start another automation of this app. Does not wait; not itself. |
+| `notify` | `{topic, record, text?}`: post an update on a postable topic about the record (`record` binds its id; the topic's `post.table` is its table). Signed "Automation: <title>"; without `text`, the automation's title. At most 100 posts per topic an hour. |
+| `assign_team` | `{team, table?, record, message?}`: give a record to an agent team, as "Give to <Team>" does, started by the app owner on their AI credit. `table` defaults to the trigger's table (required when the trigger has none, such as a schedule without `query`). Does not wait; a team already working on the record skips the step. |
+| `start_automation` | `{automation, record}`: start another automation of this app on a record of its trigger table. Only manual, record and schedule-with-`query` automations can be started; it ignores their on/off switch (like a manual start), counts toward the three-deep chain and is skipped beyond it. Does not wait; not itself. |
 | `stop` | `{status: done\|skipped, note?}`: end the run. Steps after it in the same list never run. |
 | `branch` | `on` + cases with `value`/`values`, or cases with `when` (first match wins); `default`; optional `outputs: {key: text\|textarea\|number\|boolean\|date\|json}` that every path sets with an id-less `set` or ends with `stop`. |
 | `parallel` | 2–5 `lanes` run at once; `outputs` bound from `lane.*`; `fail: all\|any`. |

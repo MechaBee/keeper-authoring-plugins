@@ -1,0 +1,19 @@
+view:
+  id: scheduled_runs
+  title: Scheduled runs
+  description: Tests a Tester team runs on a schedule. Set one up in Delegate to a Tester team by picking Repeat.
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 5
+  icon: calendar-clock
+data_sources: {}
+components:
+  schedules:
+    kind: agent_team_schedules
+    title: Scheduled runs
+    team_kinds: [tester]
+    workflows: [start_task]
+    open_record: {view: task, param: taskId}
+    empty_message: Nothing is scheduled. Use Delegate to a Tester team and pick Repeat.
+layout:
+  component: schedules

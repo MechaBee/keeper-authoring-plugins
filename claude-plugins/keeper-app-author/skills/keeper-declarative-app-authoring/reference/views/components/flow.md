@@ -66,5 +66,43 @@ reads it: sections, `hidden_inputs`, presets, `done`, `on_success` and the hand-
 - When the action is disabled (role, or the team can't start), the page shows the reason in place
   of the form. After the save, the done screen offers "Start again" besides its links.
 - A [flow card](toolbar.md#flow-cards) `link` to the page shows its steps and hand-over line.
+
+## Repeat: running a flow on a schedule
+
+Set `schedulable: true` on the source when each run should make a new record and hand it to an
+agent team, such as a nightly test run:
+
+```yaml
+data_sources:
+  delegate_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    schedulable: true
+    params: {workflow_id: start_task, input__assignee_kind: agent}
+    action_dialog: {layout: steps}
+    on_success:
+      - type: provider_action
+        provider: workspace
+        action: start_agent_team_assignment
+        params: {team: {bind: action.input.team}, table: tasks, record_id: {bind: action.result.id}}
+```
+
+Review then asks **When**: Now (runs as always) or Repeat: how often, at what time, the time zone,
+until when, and what each run can cost. Repeat runs nothing; it saves a schedule with what the steps
+collected, and each run calls the workflow as the person who saved it, then hands the record it
+returns to the team. Show and change the schedules with [`agent_team_schedules`](agent-team-schedules.md).
+
+- Its own `on_success` must hold exactly one `start_agent_team_assignment` (the workflow's
+  `on_success` adds none), right after the workflow, with a literal `table`, a team (a team id or
+  `{bind: action.input.<agent_team input>}`) and `record_id: {bind: action.result.id}`. Otherwise
+  verification reports `VIEW_SCHEDULABLE_FLOW_HANDOVER_MISSING`, `_AMBIGUOUS` or `_RECORD`.
+- Editors set up schedules, so the workflow's `allowed_roles`, when given, must include `editor`
+  (`VIEW_SCHEDULABLE_FLOW_ROLES`). Only editors and admins see Repeat, and only where agent team
+  schedules are on.
+- Presets that are plain values (`input__assignee_kind: agent`) are applied on every run, over what
+  was saved. Taking `schedulable` away pauses the flow's schedules ("target gone").
+- `?flowSchedule=<id>` opens the page on a saved schedule to change it (the list's Edit does this);
+  like `flowStep`, it is reserved on every view.
 - Agents are not affected: they see the workflow as one action with all its inputs, and flow pages
   are not views shared with agents.

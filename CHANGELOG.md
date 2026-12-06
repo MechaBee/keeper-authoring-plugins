@@ -3,6 +3,22 @@
 All notable changes to the MechaBee Keeper plugins are documented here. Entries without a plugin
 name in the heading are Keeper App Author releases.
 
+## Keeper App Author 1.31.0 - 2026-12-06
+
+- Run a flow on a schedule: `schedulable: true` on a flow's workflow_action source adds **Repeat**
+  to its Review step (how often, time, time zone, end date, cost per run). Each run calls the
+  workflow as the person who saved the schedule and hands the new record to the agent team. Rules
+  and verification codes are in `reference/views/components/flow.md` ("Repeat").
+- New view component `agent_team_schedules` (`reference/views/components/agent-team-schedules.md`):
+  the app's schedules with next run, end date, last result and whose credit they use; editors
+  pause, resume, edit, run now and remove. Edit reopens the flow on that schedule
+  (`?flowSchedule=<id>`).
+- Test Bench example: **Delegate to a Tester team** is schedulable, a new **Scheduled runs** view
+  lists the schedules, and the guide has a "Run tests on a schedule" section.
+- `reference/automation/automations.md`: `notify`, `assign_team` and `start_automation` steps now
+  describe what they do at run time (`assign_team` takes `table`, runs on the app owner's credit
+  and skips a record a team is already working on).
+
 ## Keeper App Author 1.30.0 - 2026-12-04
 
 - Test Bench example: new **Have a Tester propose tests** flow (`views/propose_tests.yaml`,

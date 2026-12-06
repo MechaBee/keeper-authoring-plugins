@@ -4,7 +4,7 @@ view:
   description: A Tester team explores a site and adds a few scenarios as Draft for you to review. A good first job for a new Tester.
 nav:
   group: {id: work_with, label: Work with, order: 0}
-  order: 5
+  order: 6
   icon: globe
 state:
   environment_id: null
