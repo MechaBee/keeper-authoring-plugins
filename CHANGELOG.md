@@ -1,7 +1,13 @@
 # Changelog
 
 All notable changes to the MechaBee Keeper plugins are documented here. Entries without a plugin
-name in the heading are MechaBee Builder (formerly Keeper App Author) releases.
+name in the heading are MechaBee Builder releases.
+
+## MechaBee Work 1.13.0 - 2026-12-10
+
+- The skill is now named `mechabee-work`, like the plugin (it was `keeper-workspace-content`).
+- `keeper-app-author` and `keeper-workspace-content` are no longer in the marketplace. Install
+  `mechabee-builder` and `mechabee-work` instead.
 
 ## MechaBee Builder 1.32.0 and MechaBee Work 1.12.0 - 2026-12-10
 

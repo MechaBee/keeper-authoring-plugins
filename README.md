@@ -63,32 +63,6 @@ agy plugin install ./mechabee-plugins/antigravity-plugins/mechabee-work
 Complete the MechaBee OAuth flow when prompted, then start a new Antigravity conversation. Each
 plugin authenticates separately. To update, pull the repository and install the plugin again.
 
-## Renamed plugins
-
-On 2026-12-10 the plugins were renamed, and this repository moved from
-`MechaBee/keeper-authoring-plugins` to `MechaBee/mechabee-plugins` (the old URL redirects):
-
-| Old name | New name |
-| --- | --- |
-| `keeper-app-author` | `mechabee-builder` |
-| `keeper-workspace-content` | `mechabee-work` |
-
-The old names stay in the marketplace so existing installs keep working, but they get no more
-updates and their only skill tells your agent to point you to the new plugin. Install the new
-names and uninstall the old ones:
-
-```bash
-claude plugin marketplace update mechabee
-claude plugin install mechabee-builder@mechabee
-claude plugin install mechabee-work@mechabee
-claude plugin uninstall keeper-app-author@mechabee
-claude plugin uninstall keeper-workspace-content@mechabee
-```
-
-In Codex, run `codex plugin marketplace upgrade mechabee`, add the new names, and remove the old
-ones. For Antigravity, pull your clone and install from `antigravity-plugins/mechabee-builder` and
-`antigravity-plugins/mechabee-work`.
-
 ## Update
 
 Refresh the marketplace, then reinstall the plugin to pick up a newly published version:
