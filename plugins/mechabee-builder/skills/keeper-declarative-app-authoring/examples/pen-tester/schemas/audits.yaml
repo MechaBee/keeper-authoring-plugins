@@ -1,0 +1,83 @@
+table: audits
+version: 2
+primaryKey: id
+idPrefix: aud
+displayField: title
+referenceLabelTemplate: "${ref} · ${title}"
+# One test of one environment at one point in time. Status, approval and scores change only through workflows.
+rowAccess: {mode: all}
+# A team given an audit works only inside its window, and stops when it ends.
+agent_window: {from: window_start, until: window_end}
+comments:
+  who_can_comment: [viewer, editor, developer, admin]
+  who_can_resolve: [editor, developer, admin]
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+validationPolicy:
+  unique:
+    - {fields: [ref], message: Another audit already uses that reference.}
+  checks:
+    - id: window_order
+      message: The window has to end after it starts.
+      input:
+        candidate: {kind: candidate}
+      code: |
+        const c = input.candidate;
+        if (!c.window_start || !c.window_end) return true;
+        return new Date(c.window_end).getTime() > new Date(c.window_start).getTime();
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: ref, type: text, label: Ref, required: true, workflowOnly: true}
+  - {id: title, type: text, label: Audit, required: true}
+  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true, workflowOnly: true}
+  - {id: asset_id, type: reference, label: Asset, referenceTable: assets, required: true, workflowOnly: true}
+  - id: mode
+    type: select
+    label: Mode
+    required: true
+    workflowOnly: true
+    options:
+      - {value: baseline, label: Baseline (all passes)}
+      - {value: diff, label: Changes only}
+      - {value: regression, label: Replay scenarios}
+      - {value: retest, label: Retest findings}
+  - {id: retest_of, type: reference, label: Retest of, referenceTable: audits, workflowOnly: true, helpText: The audit whose findings this retest checks again.}
+  - {id: window_start, type: datetime, label: From, workflowOnly: true, helpText: The team may start work on this audit from this time.}
+  - {id: window_end, type: datetime, label: Until, workflowOnly: true, helpText: The team stops by this time.}
+  - {id: commit, type: text, label: Commit}
+  - {id: diff_range, type: text, label: Changes, helpText: "A git range, for example main..feature-x."}
+  - {id: brief, type: textarea, label: Brief, contentFormat: markdown, helpText: "What to focus on, and anything the tester should know for this audit."}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    default: draft
+    workflowOnly: true
+    options:
+      - {value: draft, label: Waiting for approval}
+      - {value: approved, label: Approved}
+      - {value: running, label: Running}
+      - {value: verifying, label: Verifying}
+      - {value: done, label: Done}
+      - {value: cancelled, label: Cancelled}
+  - {id: approved_by, type: text, label: Approved by, workflowOnly: true}
+  - {id: approved_at, type: datetime, label: Approved, workflowOnly: true}
+  - {id: requested_by, type: text, label: Requested by, workflowOnly: true}
+  - {id: rules_snapshot, type: textarea, label: Rules at approval, contentFormat: markdown, workflowOnly: true, helpText: "What was approved: hosts, safety, production, excluded paths, test accounts, site proofs and the window, frozen when the audit was approved."}
+  - {id: summary, type: textarea, label: Summary, contentFormat: markdown, workflowOnly: true}
+  - {id: score_found, type: number, label: Found, workflowOnly: true}
+  - {id: score_known, type: number, label: Known, workflowOnly: true}
+  - {id: score_false_positives, type: number, label: False positives, workflowOnly: true}
+  - {id: score_note, type: textarea, label: Score note, contentFormat: markdown, workflowOnly: true}
+  - {id: finished_at, type: datetime, label: Finished, workflowOnly: true}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}
+  - {id: updated_at, type: datetime, label: Updated, readonly: true, computed: {kind: now, on: always, format: datetime}}
+relations:
+  - field: environment_id
+    references: {table: environments, field: id}
+    onDelete: block
+  - field: asset_id
+    references: {table: assets, field: id}
+    onDelete: block
+  - field: retest_of
+    references: {table: audits, field: id}

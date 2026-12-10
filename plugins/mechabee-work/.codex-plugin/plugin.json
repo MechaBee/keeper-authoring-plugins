@@ -1,0 +1,43 @@
+{
+  "name": "mechabee-work",
+  "version": "1.12.0",
+  "description": "Save, report and look up work in MechaBee: carry out Keeper app procedures, read the views apps share, and read and revise workspace content.",
+  "author": {
+    "name": "MechaBee",
+    "email": "info@mechabee.com",
+    "url": "https://mechabee.com/"
+  },
+  "homepage": "https://mechabee.com",
+  "keywords": [
+    "workspace",
+    "markdown",
+    "content",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "MechaBee Work",
+    "shortDescription": "Workspace content and apps",
+    "longDescription": "Save session progress, status updates and other work into Keeper apps through their own procedures, look up and review what is recorded there, read the views apps share, browse permitted workspace content, revise text with version checks, and transfer assets.",
+    "developerName": "MechaBee",
+    "category": "Productivity",
+    "capabilities": [
+      "Browse shared folders",
+      "Read and revise Markdown",
+      "Transfer assets",
+      "Carry out Keeper app procedures"
+    ],
+    "websiteURL": "https://mechabee.com",
+    "privacyPolicyURL": "https://mechabee.com/privacy",
+    "termsOfServiceURL": "https://mechabee.com/terms",
+    "defaultPrompt": [
+      "Find my workspace notes and help me revise a draft."
+    ],
+    "brandColor": "#1483B5",
+    "composerIcon": "./assets/composer-icon.svg",
+    "logo": "./assets/logo.svg",
+    "logoDark": "./assets/logo-dark.svg"
+  },
+  "repository": "https://github.com/MechaBee/mechabee-plugins"
+}

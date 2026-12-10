@@ -1,0 +1,146 @@
+table: findings
+version: 2
+primaryKey: id
+idPrefix: fnd
+displayField: title
+referenceLabelTemplate: "${ref} · ${title}"
+# An issue in an asset that lasts across audits. Seeing it again adds an observation; the fingerprint
+# keeps one finding per issue. Status changes only through workflows.
+rowAccess: {mode: all}
+comments:
+  who_can_comment: [viewer, editor, developer, admin]
+  who_can_resolve: [editor, developer, admin]
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+validationPolicy:
+  unique:
+    - {fields: [ref], message: Another finding already uses that reference.}
+    - {fields: [asset_id, fingerprint], message: This asset already has a finding for that issue. Add an observation to it instead.}
+  checks:
+    - id: cvss_31
+      message: "The CVSS score or severity doesn't match the vector. Change a vector with Set CVSS vector on the finding: the app computes the score and the severity from it."
+      input:
+        candidate: {kind: candidate}
+      code: |
+        const c = input.candidate;
+        const vector = String(c.cvss_vector || "").trim();
+        const hasScore = c.cvss_score !== null && c.cvss_score !== undefined && c.cvss_score !== "";
+        if (!vector) return !hasScore;
+        if (!hasScore) return false;
+        const m = /^(?:CVSS:3\.1\/)?AV:([NALP])\/AC:([LH])\/PR:([NLH])\/UI:([NR])\/S:([UC])\/C:([HLN])\/I:([HLN])\/A:([HLN])$/.exec(vector);
+        if (!m) return false;
+        const [, av, ac, pr, ui, s, cc, ii, aa] = m;
+        const changed = s === "C";
+        const cia = {H: 0.56, L: 0.22, N: 0};
+        const iss = 1 - (1 - cia[cc]) * (1 - cia[ii]) * (1 - cia[aa]);
+        const impact = changed ? 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15) : 6.42 * iss;
+        const prw = {N: 0.85, L: changed ? 0.68 : 0.62, H: changed ? 0.5 : 0.27}[pr];
+        const exploit = 8.22 * {N: 0.85, A: 0.62, L: 0.55, P: 0.2}[av] * {L: 0.77, H: 0.44}[ac] * prw * {N: 0.85, R: 0.62}[ui];
+        // CVSS 3.1 Roundup: the smallest one-decimal number at or above the input.
+        const roundup = (x) => { const n = Math.round(x * 100000); return n % 10000 === 0 ? n / 100000 : (Math.floor(n / 10000) + 1) / 10; };
+        const base = impact <= 0 ? 0 : roundup(Math.min(changed ? 1.08 * (impact + exploit) : impact + exploit, 10));
+        const score = Number(c.cvss_score);
+        if (!Number.isFinite(score) || Math.abs(score - base) > 0.05) return false;
+        const band = base >= 9 ? "critical" : base >= 7 ? "high" : base >= 4 ? "medium" : base > 0 ? "low" : null;
+        return band !== null && c.severity === band;
+    - id: no_secrets
+      message: "This looks like it holds a secret: a token, key, password or session cookie. Write it as a placeholder, for example $USER_A_COOKIE."
+      input:
+        candidate: {kind: candidate}
+        current: {kind: current}
+      code: |
+        // Token, key and password shapes. Placeholders such as $USER_A_COOKIE pass.
+        const shapes = [
+          /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+          /\bAKIA[0-9A-Z]{16}\b/,
+          /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/,
+          /\b(?:ghp|gho|ghs|ghu)_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}/,
+          /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
+          /\b(?:sk|rk)_live_[A-Za-z0-9]{16,}|\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}/,
+          /\bBearer\s+(?!\$)[A-Za-z0-9._~+\/-]{24,}=*/i,
+          /\b(?:Set-)?Cookie:\s*[^\n]*=(?!\$)[A-Za-z0-9%._~+\/-]{24,}/i,
+          /["']?(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?token)["']?\s*[:=]\s*["']?(?!\$|\*|<|\{)[^\s"',;&]{6,}/i,
+        ];
+        const leaks = (text) => typeof text === "string" && shapes.some((re) => re.test(text));
+        const c = input.candidate;
+        const before = input.current || {};
+        // Only text that changes is checked, so an older finding can still change status.
+        return !["title", "impact", "root_cause", "recommended_fix", "status_note", "endpoint"].some((f) => c[f] !== before[f] && leaks(c[f]));
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: ref, type: text, label: Ref, required: true, workflowOnly: true}
+  - {id: asset_id, type: reference, label: Asset, referenceTable: assets, required: true, workflowOnly: true}
+  - {id: title, type: text, label: Finding, required: true}
+  - id: kind
+    type: select
+    label: Kind
+    required: true
+    default: vulnerability
+    options:
+      - {value: vulnerability, label: Vulnerability}
+      - {value: hardening, label: Hardening note}
+  - id: severity
+    type: select
+    label: Severity
+    required: true
+    options:
+      - {value: critical, label: Critical}
+      - {value: high, label: High}
+      - {value: medium, label: Medium}
+      - {value: low, label: Low}
+  - id: category
+    type: select
+    label: Area
+    required: true
+    options:
+      - {value: access_control, label: Access control}
+      - {value: auth_session, label: Authentication and sessions}
+      - {value: injection, label: Injection}
+      - {value: ssrf, label: Server-side request forgery}
+      - {value: file_handling, label: Files and paths}
+      - {value: xss_csrf_cors, label: "XSS, CSRF and CORS"}
+      - {value: business_logic, label: Business logic}
+      - {value: data_exposure, label: Data exposure}
+      - {value: stack_specific, label: Stack-specific}
+      - {value: other, label: Other}
+  - {id: cwe, type: text, label: CWE, helpText: "For example CWE-639."}
+  - {id: endpoint, type: text, label: Endpoint, helpText: "Method and path, for example GET /api/orders/:id."}
+  - {id: cvss_vector, type: text, label: CVSS vector, workflowOnly: true, helpText: "The CVSS 3.1 base vector, for example CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N. Hardening notes have none. Change it with Set CVSS vector."}
+  - {id: cvss_score, type: number, label: CVSS, workflowOnly: true, helpText: Computed from the vector.}
+  - {id: roles, type: text, label: Who reaches what, helpText: "For example user_a → org_b."}
+  - {id: code_ref, type: text, label: In the code, helpText: "file:line"}
+  - {id: fingerprint, type: text, label: Fingerprint, required: true, workflowOnly: true}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    default: open
+    workflowOnly: true
+    options:
+      - {value: open, label: Open}
+      - {value: fix_claimed, label: Fix claimed}
+      - {value: verified_fixed, label: Verified fixed}
+      - {value: regressed, label: Regressed}
+      - {value: accepted_risk, label: Accepted risk}
+      - {value: rejected, label: Rejected}
+  - {id: impact, type: textarea, label: Impact, contentFormat: markdown}
+  - {id: root_cause, type: textarea, label: Root cause, contentFormat: markdown}
+  - {id: recommended_fix, type: textarea, label: Fix, contentFormat: markdown}
+  - {id: fixed_in, type: text, label: Fixed in, workflowOnly: true}
+  - {id: retest_requested_at, type: datetime, label: Retest requested, workflowOnly: true}
+  - {id: first_seen_audit_id, type: reference, label: First seen, referenceTable: audits, workflowOnly: true}
+  - {id: last_seen_audit_id, type: reference, label: Last seen, referenceTable: audits, workflowOnly: true}
+  - {id: observation_count, type: number, label: Observations, workflowOnly: true}
+  - {id: status_note, type: textarea, label: Last status note, workflowOnly: true}
+  - {id: status_changed_by, type: text, label: Status changed by, workflowOnly: true}
+  - {id: status_changed_at, type: datetime, label: Status changed, workflowOnly: true}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}
+  - {id: updated_at, type: datetime, label: Updated, readonly: true, computed: {kind: now, on: always, format: datetime}}
+relations:
+  - field: asset_id
+    references: {table: assets, field: id}
+    onDelete: block
+  - field: first_seen_audit_id
+    references: {table: audits, field: id}
+  - field: last_seen_audit_id
+    references: {table: audits, field: id}

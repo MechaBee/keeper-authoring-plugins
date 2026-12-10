@@ -1,0 +1,130 @@
+id: record_observation
+title: Record an observation
+description: "Record what this audit saw of an existing finding or scenario: reproduced, not reproduced, fixed and verified, or inconclusive. Reproduced reopens a fixed finding; Fixed, verified closes a finding whose fix was claimed. For a new issue use Report a finding."
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Observation recorded.
+invalidate: "*"
+input_fields:
+  - {id: audit_id, type: reference, label: Audit, referenceTable: audits, required: true}
+  - {id: finding_id, type: reference, label: Finding, referenceTable: findings, input: {variant: search}}
+  - {id: scenario_id, type: reference, label: Scenario, referenceTable: scenarios, input: {variant: search}}
+  - id: pass
+    type: select
+    label: Pass
+    required: true
+    options:
+      - {value: access_control, label: 1 · Access control}
+      - {value: inputs, label: 2 · Server-side inputs}
+      - {value: business_logic, label: 3 · Business logic}
+      - {value: frontend, label: 4 · Frontend}
+      - {value: diff, label: Changed surfaces}
+      - {value: replay, label: Replay scenarios}
+      - {value: verify, label: Verify and report}
+  - id: result
+    type: select
+    label: Result
+    required: true
+    options:
+      - {value: reproduced, label: Reproduced}
+      - {value: not_reproduced, label: Not reproduced}
+      - {value: fixed_verified, label: "Fixed, verified"}
+      - {value: inconclusive, label: Inconclusive}
+  - {id: proof, type: textarea, label: Proof, required: true, helpText: "The command or script step. Secrets as placeholders."}
+  - {id: observed, type: textarea, label: Observed, required: true, contentFormat: markdown, attachments: {sourceTable: observations}, helpText: The response excerpt or screen that shows the result. Attach a screenshot when the proof is on a page.}
+steps:
+  - id: flags
+    kind: script
+    input:
+      finding_id: {bind: input.finding_id, fallback: null}
+      scenario_id: {bind: input.scenario_id, fallback: null}
+    code: |
+      if (!input.finding_id && !input.scenario_id) helpers.inputError("finding_id", "Choose the finding or the scenario this is about.");
+      return {has_finding: Boolean(input.finding_id), has_scenario: Boolean(input.scenario_id)};
+  - id: audit
+    kind: get_record
+    table: audits
+    record_id: {bind: input.audit_id}
+  - id: scenario
+    kind: get_record
+    table: scenarios
+    record_id: {bind: input.scenario_id}
+    when: {bind: step.flags.has_scenario}
+  - id: resolve
+    kind: script
+    input:
+      finding_id: {bind: input.finding_id, fallback: null}
+      scenario: {bind: step.scenario, fallback: null}
+    code: |
+      const id = input.finding_id || (input.scenario && input.scenario.origin_finding_id) || null;
+      return {finding_id: id, has_finding: Boolean(id)};
+  - id: finding
+    kind: get_record
+    table: findings
+    record_id: {bind: step.resolve.finding_id}
+    when: {bind: step.resolve.has_finding}
+  - id: plan
+    kind: script
+    input:
+      audit: {bind: step.audit}
+      finding: {bind: step.finding, fallback: null}
+      scenario: {bind: step.scenario, fallback: null}
+      has_scenario: {bind: step.flags.has_scenario}
+      result: {bind: input.result}
+      pass: {bind: input.pass}
+      proof: {bind: input.proof}
+      observed: {bind: input.observed}
+      actor: {bind: system.actorEmail, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      const a = input.audit;
+      if (!a) helpers.actionError("This audit no longer exists.");
+      if (!["approved", "running", "verifying"].includes(a.status)) helpers.actionError("Observations are recorded while an audit is approved, running or verifying.");
+      const f = input.finding;
+      const s = input.scenario;
+      if (input.has_scenario && !s) helpers.inputError("scenario_id", "This scenario no longer exists.");
+      if (f && f.asset_id !== a.asset_id) helpers.inputError("finding_id", "This finding belongs to another asset.");
+      if (s && s.asset_id !== a.asset_id) helpers.inputError("scenario_id", "This scenario belongs to another asset.");
+      let next = f ? f.status : null;
+      let note = null;
+      if (f && input.result === "reproduced") {
+        next = ({verified_fixed: "regressed", fix_claimed: "open", rejected: "open"})[f.status] || f.status;
+        if (next !== f.status) note = "Reproduced again in " + a.ref + ".";
+      }
+      if (f && input.result === "fixed_verified") {
+        if (f.status !== "fix_claimed" && f.status !== "verified_fixed") helpers.inputError("result", "Fixed, verified closes a finding whose fix was claimed. Mark the fix as claimed on the finding first.");
+        next = "verified_fixed";
+        if (f.status !== next) note = "Fix verified in " + a.ref + ".";
+      }
+      const passed = input.result === "not_reproduced" || input.result === "fixed_verified";
+      return {
+        observation: {
+          title: a.ref + " · " + (f ? f.title : s.title),
+          audit_id: a.id, pass: input.pass, finding_id: f ? f.id : null, scenario_id: s ? s.id : null,
+          result: input.result, proof: input.proof, observed: input.observed, recorded_by: input.actor,
+        },
+        touch_finding: Boolean(f),
+        finding_id: f ? f.id : null,
+        finding: f ? Object.assign({last_seen_audit_id: a.id, observation_count: Number(f.observation_count || 0) + 1, status: next},
+          note ? {status_note: note, status_changed_by: input.actor, status_changed_at: input.now} : {}) : null,
+        touch_scenario: Boolean(s),
+        scenario_id: s ? s.id : null,
+        scenario: s ? {last_result: input.result === "inconclusive" ? "inconclusive" : (passed ? "passed" : "failed"), last_audit_id: a.id} : null,
+      };
+  - id: create
+    kind: create_record
+    table: observations
+    values_from: {bind: step.plan.observation}
+  - id: update_finding
+    kind: update_record
+    table: findings
+    record_id: {bind: step.plan.finding_id}
+    values_from: {bind: step.plan.finding}
+    when: {bind: step.plan.touch_finding}
+  - id: update_scenario
+    kind: update_record
+    table: scenarios
+    record_id: {bind: step.plan.scenario_id}
+    values_from: {bind: step.plan.scenario}
+    when: {bind: step.plan.touch_scenario}
+result: {step: create}

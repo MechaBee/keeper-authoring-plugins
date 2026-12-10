@@ -1,8 +1,8 @@
 {
   "name": "keeper-workspace-content",
-  "displayName": "Keeper Workspace Content",
-  "version": "1.11.0",
-  "description": "Save, report and look up work in MechaBee: carry out Keeper app procedures, read the views apps share, and read and revise workspace content.",
+  "displayName": "Keeper Workspace Content (renamed to MechaBee Work)",
+  "version": "1.12.0",
+  "description": "Renamed to MechaBee Work (mechabee-work). Install mechabee-work@mechabee instead; this plugin gets no more updates.",
   "author": {
     "name": "MechaBee",
     "email": "info@mechabee.com",
@@ -17,5 +17,5 @@
     "collaboration",
     "mcp"
   ],
-  "repository": "https://github.com/MechaBee/keeper-authoring-plugins"
+  "repository": "https://github.com/MechaBee/mechabee-plugins"
 }

@@ -1,0 +1,43 @@
+id: score_calibration
+title: Score the calibration
+description: "For a calibration target: compare the confirmed findings with the target's published list of known vulnerabilities, kept outside this workspace. People score; the tester never sees the list."
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Score saved.
+invalidate: "*"
+input_fields:
+  - {id: audit_id, type: reference, label: Audit, referenceTable: audits, required: true}
+  - {id: score_found, type: number, label: Found, required: true, min: 0, helpText: Known vulnerabilities the audit confirmed with proof.}
+  - {id: score_known, type: number, label: Known, required: true, min: 1}
+  - {id: score_false_positives, type: number, label: False positives, required: true, min: 0, helpText: Confirmed findings that aren't real.}
+  - {id: score_note, type: textarea, label: Notes, helpText: "Which known vulnerabilities were missed, and why if you can tell."}
+steps:
+  - id: audit
+    kind: get_record
+    table: audits
+    record_id: {bind: input.audit_id}
+  - id: asset
+    kind: get_record
+    table: assets
+    record_id: {bind: step.audit.asset_id}
+  - id: values
+    kind: script
+    input:
+      audit: {bind: step.audit}
+      asset: {bind: step.asset, fallback: null}
+      found: {bind: input.score_found}
+      known: {bind: input.score_known}
+      fp: {bind: input.score_false_positives}
+      note: {bind: input.score_note, fallback: null}
+    code: |
+      if (!input.audit) helpers.actionError("This audit no longer exists.");
+      if (!input.asset || !input.asset.calibration) helpers.actionError("Only audits of a calibration target are scored.");
+      if (input.audit.status !== "done") helpers.actionError("Score the audit once it is done.");
+      if (input.found > input.known) helpers.inputError("score_found", "Found can't be more than Known.");
+      return {score_found: input.found, score_known: input.known, score_false_positives: input.fp, score_note: input.note};
+  - id: update
+    kind: update_record
+    table: audits
+    record_id: {bind: input.audit_id}
+    values_from: {bind: step.values}
+result: {step: update}

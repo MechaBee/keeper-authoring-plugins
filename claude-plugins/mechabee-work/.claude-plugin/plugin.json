@@ -1,0 +1,21 @@
+{
+  "name": "mechabee-work",
+  "displayName": "MechaBee Work",
+  "version": "1.12.0",
+  "description": "Save, report and look up work in MechaBee: carry out Keeper app procedures, read the views apps share, and read and revise workspace content.",
+  "author": {
+    "name": "MechaBee",
+    "email": "info@mechabee.com",
+    "url": "https://mechabee.com/"
+  },
+  "homepage": "https://mechabee.com",
+  "keywords": [
+    "workspace",
+    "markdown",
+    "content",
+    "documents",
+    "collaboration",
+    "mcp"
+  ],
+  "repository": "https://github.com/MechaBee/mechabee-plugins"
+}

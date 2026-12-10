@@ -1,0 +1,64 @@
+table: environments
+version: 2
+primaryKey: id
+idPrefix: env
+displayField: name
+# Where an asset runs. Hosts and account labels say what should be tested; the agent team's job in
+# Manage says what it can reach. The tester tests only what appears in both.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+validationPolicy:
+  checks:
+    - id: production_read_mostly
+      message: A production environment is tested Read mostly (or marked Never test).
+      input:
+        candidate: {kind: candidate}
+      code: 'return !input.candidate.production || ["read_mostly", "never"].includes(input.candidate.safety_class);'
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: asset_id, type: reference, label: Asset, referenceTable: assets, required: true, workflowOnly: true}
+  - {id: name, type: text, label: Environment, required: true, helpText: "For example local, staging, preview."}
+  - {id: base_url, type: text, label: Base URL, required: true}
+  - {id: hosts, type: textarea, label: Hosts in scope, required: true, helpText: "One hostname per line. Must include the base URL's host."}
+  - id: safety_class
+    type: select
+    label: Safety
+    required: true
+    default: read_mostly
+    options:
+      - {value: local, label: Local sandbox (may change anything)}
+      - {value: shared_test, label: Shared test (change only test-account data)}
+      - {value: read_mostly, label: Read mostly (no changes beyond own test data)}
+      - {value: never, label: Never test}
+  - {id: production, type: boolean, label: Production, default: false, helpText: "Real customers use it. A production environment is tested Read mostly."}
+  - {id: exclusions, type: textarea, label: Out of scope, contentFormat: markdown, helpText: "Third-party hosts, endpoints and flows not to touch."}
+  - {id: excluded_paths, type: textarea, label: Paths not to send to, helpText: "One path per line, for example /admin/billing or /api/payments. Copy them into the team's site rules in Manage; the runner refuses requests to them there."}
+  - {id: team_instance, type: text, label: Team, helpText: "The agent team set up for this environment in Manage, for example pentester or pentester_2."}
+  - {id: source_ref, type: text, label: Source, helpText: How the tester reads the source read-only (a mounted checkout or a repository and branch).}
+  - {id: notes, type: textarea, label: How to reach it, contentFormat: markdown, helpText: Sign-in flow and anything else a tester needs before the first request.}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    default: active
+    options:
+      - {value: active, label: Active}
+      - {value: retired, label: Retired}
+  - id: proof_status
+    type: select
+    label: Site proof
+    workflowOnly: true
+    helpText: Written when MechaBee checks the hosts' DNS proof. For display only; every run start checks the proof again.
+    options:
+      - {value: proved, label: Proved}
+      - {value: lapsed, label: Proof lapsed}
+      - {value: not_proved, label: Not proved}
+      - {value: not_needed, label: Not needed (own runner or practice site)}
+  - {id: proof_checked_at, type: datetime, label: Proof checked, workflowOnly: true}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}
+  - {id: updated_at, type: datetime, label: Updated, readonly: true, computed: {kind: now, on: always, format: datetime}}
+relations:
+  - field: asset_id
+    references: {table: assets, field: id}
+    onDelete: block

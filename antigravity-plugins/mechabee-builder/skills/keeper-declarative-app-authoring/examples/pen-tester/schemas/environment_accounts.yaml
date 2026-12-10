@@ -1,0 +1,32 @@
+table: environment_accounts
+version: 2
+primaryKey: id
+idPrefix: acct
+displayField: label
+# Test accounts by label only. Passwords are entered in Manage, on the team's test accounts, never here.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+validationPolicy:
+  unique:
+    - {fields: [environment_id, label], message: This environment already has an account with that label.}
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true, workflowOnly: true}
+  - {id: label, type: text, label: Label, required: true, workflowOnly: true, helpText: The same label as the team's test account in Manage.}
+  - id: role
+    type: select
+    label: Plays
+    required: true
+    options:
+      - {value: admin, label: Admin}
+      - {value: user_a, label: User A}
+      - {value: user_b, label: User B}
+      - {value: other, label: Other}
+  - {id: tenant, type: text, label: Tenant, helpText: "The organisation or workspace the account belongs to, for example org_a."}
+  - {id: username, type: text, label: Username}
+  - {id: notes, type: textarea, label: Notes}
+relations:
+  - field: environment_id
+    references: {table: environments, field: id}
+    onDelete: cascade

@@ -1,0 +1,52 @@
+id: set_finding_status
+title: Change status
+description: "Claim a fix (with where it was fixed), reject a finding that turned out false (say why), or reopen it. Verified fixed comes only from an audit's observation; accepting a risk is for admins."
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Finding updated.
+invalidate: "*"
+input_fields:
+  - {id: finding_id, type: reference, label: Finding, referenceTable: findings, required: true}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    options:
+      - {value: fix_claimed, label: Fix claimed}
+      - {value: rejected, label: Rejected (not a real issue)}
+      - {value: open, label: Reopen}
+  - {id: fixed_in, type: text, label: Fixed in, helpText: The commit or pull request with the fix., visible_when: [{field: status, operator: equals, value: fix_claimed}]}
+  - {id: note, type: textarea, label: Why}
+steps:
+  - id: finding
+    kind: get_record
+    table: findings
+    record_id: {bind: input.finding_id}
+  - id: values
+    kind: script
+    input:
+      finding: {bind: step.finding}
+      status: {bind: input.status}
+      fixed_in: {bind: input.fixed_in, fallback: null}
+      note: {bind: input.note, fallback: null}
+      actor: {bind: system.actorEmail, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      const f = input.finding;
+      if (!f) helpers.actionError("This finding no longer exists.");
+      if (f.status === input.status) helpers.inputError("status", "The finding already has this status.");
+      const note = String(input.note || "").trim();
+      const fixedIn = String(input.fixed_in || "").trim();
+      if (input.status === "rejected" && !note) helpers.inputError("note", "Say why it isn't a real issue, so the next audit doesn't report it again.");
+      if (input.status === "fix_claimed") {
+        if (!["open", "regressed"].includes(f.status)) helpers.inputError("status", "Only an open or regressed finding can have its fix claimed.");
+        if (!fixedIn) helpers.inputError("fixed_in", "Say which commit or pull request fixes it.");
+      }
+      return {status: input.status, fixed_in: input.status === "fix_claimed" ? fixedIn : f.fixed_in,
+        status_note: note || null, status_changed_by: input.actor, status_changed_at: input.now};
+  - id: update
+    kind: update_record
+    table: findings
+    record_id: {bind: input.finding_id}
+    values_from: {bind: step.values}
+result: {step: update}

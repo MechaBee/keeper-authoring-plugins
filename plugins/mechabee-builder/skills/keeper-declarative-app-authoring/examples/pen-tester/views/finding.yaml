@@ -1,0 +1,203 @@
+view:
+  id: finding
+  title: Finding
+  description: One finding with what every audit observed of it, its regression scenarios and its discussion.
+exposure: {mcp: true}
+nav:
+  visible: false
+state:
+  finding_id: null
+route_state:
+  finding_id: {route: findingId, mode: sync}
+actions:
+  - {id: status, kind: action_set, data_source: status_action}
+  - {id: scenario, kind: action_set, data_source: scenario_action}
+  - {id: cvss, kind: action_set, data_source: cvss_action, placement: overflow}
+  - {id: accept, kind: action_set, data_source: accept_action, placement: overflow}
+data_sources:
+  finding:
+    kind: record
+    table: findings
+    id: {bind: state.finding_id}
+    refresh_on: [state.finding_id]
+  observations:
+    kind: table
+    table: observations
+    filter: {finding_id: {bind: state.finding_id}}
+    sort: {field: observed_at, direction: desc}
+    limit: 200
+    refresh_on: [state.finding_id]
+  scenarios:
+    kind: table
+    table: scenarios
+    filter: {origin_finding_id: {bind: state.finding_id}}
+    limit: 20
+    refresh_on: [state.finding_id]
+  comments:
+    kind: provider_resource
+    provider: workspace
+    resource: comments
+    params:
+      table: finding_comments
+      target_id: {bind: state.finding_id}
+    refresh_on: [state.finding_id]
+  status_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: set_finding_status
+      label: Change status
+      input__finding_id: {bind: state.finding_id}
+    action_dialog: {preview: false, hidden_inputs: [finding_id]}
+    refresh_on: [state.finding_id]
+  scenario_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: new_scenario
+      label: Add a regression scenario
+      input__asset_id: {bind: source.finding.record.asset_id, fallback: null}
+      input__finding_id: {bind: state.finding_id}
+      input__title: {bind: source.finding.record.title, fallback: null}
+    visible_when:
+      - {bind: source.finding.record.kind, operator: equals, value: vulnerability}
+    action_dialog: {preview: false, hidden_inputs: [asset_id, finding_id]}
+    depends_on: [finding]
+    refresh_on: [state.finding_id]
+  cvss_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: set_cvss_vector
+      label: Set CVSS vector
+      input__finding_id: {bind: state.finding_id}
+      input__cvss_vector: {bind: source.finding.record.cvss_vector, fallback: null}
+    visible_when:
+      - {bind: source.finding.record.kind, operator: equals, value: vulnerability}
+    action_dialog: {preview: false, hidden_inputs: [finding_id]}
+    depends_on: [finding]
+    refresh_on: [state.finding_id]
+  accept_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: accept_risk
+      label: Accept the risk
+      input__finding_id: {bind: state.finding_id}
+    visible_when:
+      - {bind: source.finding.record.status, operator: not_equals, value: accepted_risk}
+    action_dialog: {preview: false, hidden_inputs: [finding_id]}
+    depends_on: [finding]
+    refresh_on: [state.finding_id]
+components:
+  main:
+    kind: record_detail
+    table: findings
+    data_source: finding
+    mode: editable
+    save_mode: autosave
+    show_primary_key: false
+    empty_message: This finding doesn't exist.
+    header:
+      title_field: {field: title, mode: edit, ui: {edit_flow: click_to_edit}}
+      meta_fields:
+        - {field: ref, mode: display, ui: {show_label: false, copyable: true}}
+        - {field: status, mode: display, ui: {variant: badge, show_label: false}}
+        - {field: severity, mode: display, ui: {variant: badge, show_label: false}}
+        - {field: cvss_score, mode: display, ui: {show_label: true}}
+    sections:
+      - id: impact
+        fields:
+          - {field: impact, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: What an attacker gets.}}
+          - {field: root_cause, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: Not known yet.}}
+          - {field: recommended_fix, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: No fix suggested yet.}}
+      - id: last_note
+        title: Last status note
+        visible_when: [{field: status, operator: not_equals, value: open}]
+        fields:
+          - {field: status_note, mode: display, ui: {width: full, show_label: false}}
+  properties:
+    kind: record_detail
+    title: Details
+    table: findings
+    data_source: finding
+    mode: editable
+    save_mode: autosave
+    density: compact
+    show_primary_key: false
+    sections:
+      - id: props
+        columns: 2
+        fields:
+          - {field: asset_id, mode: display}
+          - {field: kind, mode: edit, ui: {edit_flow: click_to_edit}}
+          - {field: severity, mode: edit, ui: {edit_flow: click_to_edit}}
+          - {field: cvss_score, mode: display, ui: {empty_text: Not scored}}
+          - {field: cvss_vector, mode: display, ui: {width: full, copyable: true, empty_text: Not set}}
+          - {field: category, mode: edit, ui: {edit_flow: click_to_edit}}
+          - {field: cwe, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: endpoint, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: roles, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: code_ref, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: fixed_in, mode: display, ui: {empty_text: ""}}
+          - {field: retest_requested_at, mode: display, ui: {empty_text: ""}}
+          - {field: first_seen_audit_id, mode: display}
+          - {field: last_seen_audit_id, mode: display}
+          - {field: observation_count, mode: display}
+  observation_table:
+    kind: record_table
+    title: Observations
+    data_source: observations
+    columns:
+      - {field: audit_id, label: Audit, hideable: false}
+      - {field: result, label: Result, width: narrow}
+      - {field: proof, label: Proof, wrap: true}
+      - {field: observed, label: Observed, wrap: true}
+      - {field: observed_at, label: When, width: narrow}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: audit
+        query:
+          auditId: {bind: record.audit_id}
+    empty_message: No observations.
+  scenario_table:
+    kind: record_table
+    title: Regression scenarios
+    data_source: scenarios
+    columns:
+      - {field: ref, label: Ref, width: narrow}
+      - {field: expectation, label: Expected, wrap: true, hideable: false}
+      - {field: last_result, label: Last result, width: narrow, empty_text: Not run}
+      - {field: script_name, label: Script, width: narrow, empty_text: ""}
+    density: compact
+    empty_message: No regression scenario yet. Add one once the finding is confirmed.
+  discussion:
+    kind: comments
+    title: Discussion
+    data_source: comments
+    placeholder: Comment on the finding, its fix or its severity.
+    empty_message: No comments yet.
+layout:
+  kind: stack
+  gap: md
+  children:
+    - kind: split
+      direction: horizontal
+      sizes: [3, 2]
+      children:
+        - kind: stack
+          gap: md
+          children:
+            - component: main
+            - component: discussion
+        - kind: stack
+          gap: md
+          children:
+            - component: properties
+            - component: scenario_table
+    - component: observation_table

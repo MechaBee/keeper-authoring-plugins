@@ -1,0 +1,56 @@
+table: scenarios
+version: 2
+primaryKey: id
+idPrefix: scn
+displayField: title
+referenceLabelTemplate: "${ref} · ${title}"
+# Checks that can be replayed on later audits. Regression scenarios come from confirmed findings.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+validationPolicy:
+  unique:
+    - {fields: [ref], message: Another scenario already uses that reference.}
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: ref, type: text, label: Ref, required: true, workflowOnly: true}
+  - {id: asset_id, type: reference, label: Asset, referenceTable: assets, required: true, workflowOnly: true}
+  - {id: title, type: text, label: Scenario, required: true}
+  - id: kind
+    type: select
+    label: Kind
+    required: true
+    workflowOnly: true
+    options:
+      - {value: regression, label: Regression (from a finding)}
+      - {value: check, label: Check}
+  - {id: origin_finding_id, type: reference, label: From finding, referenceTable: findings, workflowOnly: true}
+  - {id: expectation, type: textarea, label: Expected, required: true, contentFormat: markdown, helpText: "One sentence that passes when the asset is safe, for example: user_a gets 403 on org_b's invoices."}
+  - {id: script_name, type: text, label: Saved script, helpText: The team script that replays it.}
+  - {id: repo_test_path, type: text, label: Test in the repo}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    default: active
+    options:
+      - {value: active, label: Active}
+      - {value: retired, label: Retired}
+  - id: last_result
+    type: select
+    label: Last result
+    workflowOnly: true
+    options:
+      - {value: passed, label: Passed}
+      - {value: failed, label: Failed}
+      - {value: inconclusive, label: Inconclusive}
+  - {id: last_audit_id, type: reference, label: Last run in, referenceTable: audits, workflowOnly: true}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}
+relations:
+  - field: asset_id
+    references: {table: assets, field: id}
+    onDelete: block
+  - field: origin_finding_id
+    references: {table: findings, field: id}
+  - field: last_audit_id
+    references: {table: audits, field: id}

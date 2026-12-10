@@ -1,0 +1,41 @@
+view:
+  id: retests
+  title: Retests
+  description: Findings whose fix was claimed, by asset, with when a retest was last asked for. Retest what you fixed hands them to the Pentester to close or reopen.
+exposure: {mcp: true}
+nav:
+  group: {id: records, label: Records, order: 1}
+  order: 40
+  icon: repeat
+data_sources:
+  findings:
+    kind: table
+    table: findings
+    filter: {status: fix_claimed}
+    sort: {field: status_changed_at, direction: desc}
+    limit: 500
+components:
+  finding_table:
+    kind: record_table
+    title: Fix claimed
+    show_title: false
+    data_source: findings
+    group_by:
+      - {field: asset_id, summary: none}
+    columns:
+      - {field: ref, label: Ref, width: narrow}
+      - {field: title, label: Finding, width: wide, wrap: true, hideable: false}
+      - {field: severity, label: Severity, width: narrow}
+      - {field: cvss_score, label: CVSS, width: narrow, align: right, empty_text: ""}
+      - {field: fixed_in, label: Fixed in, empty_text: ""}
+      - {field: status_changed_at, label: Claimed, width: narrow, empty_text: ""}
+      - {field: retest_requested_at, label: Retest asked, width: narrow, empty_text: Not yet}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: finding
+        query:
+          findingId: {bind: record.id}
+    empty_message: No finding has its fix claimed. Claim a fix on a finding's page once it is fixed.
+layout:
+  component: finding_table

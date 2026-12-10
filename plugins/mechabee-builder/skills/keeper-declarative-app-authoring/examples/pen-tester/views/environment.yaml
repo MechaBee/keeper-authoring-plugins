@@ -1,0 +1,166 @@
+view:
+  id: environment
+  title: Environment
+  description: Where an asset runs, which hosts are in scope, its test accounts by label and its audits. The tester compares this with its job in Manage and tests only what both list.
+exposure: {mcp: true}
+nav:
+  visible: false
+state:
+  environment_id: null
+route_state:
+  environment_id: {route: environmentId, mode: sync}
+actions:
+  - {id: new_audit, kind: action_set, data_source: new_audit_action}
+  - {id: add_account, kind: action_set, data_source: add_account_action}
+data_sources:
+  environment:
+    kind: record
+    table: environments
+    id: {bind: state.environment_id}
+    refresh_on: [state.environment_id]
+  asset:
+    kind: record
+    table: assets
+    id: {bind: source.environment.record.asset_id, fallback: null}
+    depends_on: [environment]
+    refresh_on: [state.environment_id]
+  accounts:
+    kind: table
+    table: environment_accounts
+    filter: {environment_id: {bind: state.environment_id}}
+    sort: {field: label, direction: asc}
+    limit: 20
+    refresh_on: [state.environment_id]
+  authorizations:
+    kind: table
+    table: authorizations
+    filter: {environment_id: {bind: state.environment_id}}
+    sort: {field: attested_at, direction: desc}
+    limit: 50
+    refresh_on: [state.environment_id]
+  audits:
+    kind: table
+    table: audits
+    filter: {environment_id: {bind: state.environment_id}}
+    sort: {field: created_at, direction: desc}
+    limit: 200
+    refresh_on: [state.environment_id]
+  new_audit_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: new_audit
+      label: New audit
+      input__environment_id: {bind: state.environment_id}
+    visible_when:
+      - {bind: source.environment.record.safety_class, operator: not_equals, value: never}
+      - {bind: source.environment.record.status, operator: equals, value: active}
+    action_dialog: {preview: false, hidden_inputs: [environment_id, for_team, team]}
+    depends_on: [environment]
+    refresh_on: [state.environment_id]
+    on_success:
+      - type: navigate
+        viewId: audit
+        query:
+          auditId: {bind: action.result.id}
+  add_account_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: add_account
+      label: Add a test account
+      input__environment_id: {bind: state.environment_id}
+    action_dialog: {preview: false, hidden_inputs: [environment_id]}
+    refresh_on: [state.environment_id]
+components:
+  details:
+    kind: record_detail
+    table: environments
+    data_source: environment
+    mode: editable
+    save_mode: autosave
+    show_primary_key: false
+    empty_message: This environment doesn't exist.
+    header:
+      title_field: {field: name, mode: edit, ui: {edit_flow: click_to_edit}}
+      meta_fields:
+        - {field: asset_id, mode: display, ui: {show_label: false}}
+        - {field: safety_class, mode: display, ui: {variant: badge, show_label: false}}
+        - {field: proof_status, mode: display, ui: {variant: badge, show_label: false}}
+        - {field: status, mode: display, ui: {variant: badge, show_label: false}}
+    sections:
+      - id: reach
+        columns: 2
+        fields:
+          - {field: base_url, mode: edit, ui: {edit_flow: click_to_edit, copyable: true}}
+          - {field: team_instance, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: safety_class, mode: edit, ui: {edit_flow: click_to_edit}}
+          - {field: production, mode: edit, ui: {edit_flow: click_to_edit}}
+          - {field: source_ref, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: status, mode: edit, ui: {edit_flow: click_to_edit}}
+      - id: scope
+        title: Scope
+        fields:
+          - {field: hosts, mode: edit, ui: {width: full, edit_flow: click_to_edit}}
+          - {field: excluded_paths, mode: edit, ui: {width: full, edit_flow: click_to_edit, empty_text: None.}}
+          - {field: exclusions, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: Nothing excluded.}}
+          - {field: notes, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: No notes yet.}}
+  account_table:
+    kind: record_table
+    title: Test accounts
+    data_source: accounts
+    columns:
+      - {field: label, label: Label, width: narrow, hideable: false}
+      - {field: role, label: Plays, width: narrow}
+      - {field: tenant, label: Tenant, width: narrow, empty_text: ""}
+      - {field: username, label: Username, empty_text: ""}
+      - {field: notes, label: Notes, wrap: true, empty_text: ""}
+    density: compact
+    empty_message: No test accounts yet. Add one per label you set up in Manage, usually admin, user_a and user_b in two tenants.
+  proof_table:
+    kind: record_table
+    title: Site proofs
+    description: "Who authorised testing these hosts, and the domain their DNS record proves. Prove or check a domain in Manage › Sites; MechaBee checks the record again at every run start."
+    data_source: authorizations
+    columns:
+      - {field: proved_name, label: Domain, hideable: false}
+      - {field: status, label: Status, width: narrow}
+      - {field: attested_by, label: Signed by, empty_text: ""}
+      - {field: attested_organisation, label: Organisation, empty_text: "", hidden: true}
+      - {field: attested_at, label: Signed, width: narrow, empty_text: ""}
+      - {field: renew_by, label: Sign again by, width: narrow, empty_text: ""}
+      - {field: checked_at, label: Last checked, width: narrow, empty_text: "", hidden: true}
+    column_visibility: {enabled: true}
+    density: compact
+    empty_message: "No site proof recorded. Tests on MechaBee's runners need one for every host: add the domain in Manage › Sites. A workspace's own runner and practice sites need none."
+  audit_table:
+    kind: record_table
+    title: Audits
+    data_source: audits
+    columns:
+      - {field: ref, label: Ref, width: narrow}
+      - {field: title, label: Audit, width: wide, hideable: false}
+      - {field: mode, label: Mode, width: narrow}
+      - {field: status, label: Status, width: narrow}
+      - {field: finished_at, label: Finished, width: narrow, empty_text: ""}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: audit
+        query:
+          auditId: {bind: record.id}
+    empty_message: No audits yet.
+layout:
+  kind: split
+  direction: horizontal
+  sizes: [3, 2]
+  children:
+    - component: details
+    - kind: stack
+      gap: md
+      children:
+        - component: proof_table
+        - component: account_table
+        - component: audit_table

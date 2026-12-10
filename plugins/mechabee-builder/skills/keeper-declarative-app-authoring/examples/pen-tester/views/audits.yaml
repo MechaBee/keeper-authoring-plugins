@@ -1,0 +1,81 @@
+view:
+  id: audits
+  title: Audits
+  description: Every audit across assets, with its mode, window and status.
+exposure: {mcp: true}
+nav:
+  group: {id: records, label: Records, order: 1}
+  order: 20
+  icon: clipboard-list
+state:
+  status: null
+  asset_id: null
+route_state:
+  status: {route: status, mode: sync}
+  asset_id: {route: asset, mode: sync}
+filters:
+  - id: asset
+    kind: state_select
+    label: Asset
+    state_key: asset_id
+    options_source: asset_options
+    value_field: id
+    label_field: name
+    clearable: true
+    clear_label: All assets
+  - id: status
+    kind: state_select
+    label: Status
+    state_key: status
+    options_source: status_options
+    value_field: value
+    label_field: label
+    clearable: true
+    clear_label: Any status
+data_sources:
+  asset_options:
+    kind: table
+    table: assets
+    sort: {field: name, direction: asc}
+  status_options:
+    kind: table
+    table: filter_options
+    filter: {kind: audit_status}
+    sort: {field: position, direction: asc}
+  audits:
+    kind: table
+    table: audits
+    where:
+      all:
+        - {field: status, op: equals, value: {bind: state.status}, when_empty: ignore}
+        - {field: asset_id, op: equals, value: {bind: state.asset_id}, when_empty: ignore}
+    sort: {field: created_at, direction: desc}
+    refresh_on: [state.status, state.asset_id]
+components:
+  audit_table:
+    kind: record_table
+    title: Audits
+    show_title: false
+    data_source: audits
+    columns:
+      - {field: ref, label: Ref, width: narrow}
+      - {field: title, label: Audit, width: wide, wrap: true, hideable: false}
+      - {field: asset_id, label: Asset}
+      - {field: environment_id, label: Environment, hidden: true}
+      - {field: mode, label: Mode, width: narrow}
+      - {field: status, label: Status, width: narrow}
+      - {field: window_start, label: From, width: narrow, empty_text: ""}
+      - {field: window_end, label: Until, width: narrow, empty_text: ""}
+      - {field: finished_at, label: Finished, width: narrow, empty_text: "", hidden: true}
+    search: {enabled: true, placeholder: Search audits, fields: [ref, title, brief]}
+    sort: {enabled: true, default: {field: created_at, direction: desc}}
+    column_visibility: {enabled: true}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: audit
+        query:
+          auditId: {bind: record.id}
+    empty_message: No audits match.
+layout:
+  component: audit_table

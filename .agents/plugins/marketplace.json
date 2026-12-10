@@ -5,6 +5,30 @@
   },
   "plugins": [
     {
+      "name": "mechabee-builder",
+      "source": {
+        "source": "local",
+        "path": "./plugins/mechabee-builder"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "mechabee-work",
+      "source": {
+        "source": "local",
+        "path": "./plugins/mechabee-work"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "keeper-app-author",
       "source": {
         "source": "local",

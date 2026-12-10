@@ -6,21 +6,63 @@
     "url": "https://mechabee.com/"
   },
   "metadata": {
-    "description": "MechaBee Keeper plugins for building and maintaining declarative apps from a conversation.",
-    "version": "1.31.0"
+    "description": "MechaBee plugins: MechaBee Builder builds Keeper apps, MechaBee Work saves and looks up work in them.",
+    "version": "1.32.0"
   },
   "plugins": [
     {
-      "name": "keeper-app-author",
-      "source": "./claude-plugins/keeper-app-author",
-      "version": "1.31.0",
+      "name": "mechabee-builder",
+      "source": "./claude-plugins/mechabee-builder",
+      "version": "1.32.0",
       "description": "Build and safely evolve complete Keeper apps with validation, reviewed deployment, and live-record protection.",
       "author": {
         "name": "MechaBee",
         "email": "info@mechabee.com"
       },
       "homepage": "https://mechabee.com/keeper/app-author",
-      "repository": "https://github.com/MechaBee/keeper-authoring-plugins",
+      "repository": "https://github.com/MechaBee/mechabee-plugins",
+      "category": "Developer Tools",
+      "keywords": [
+        "keeper",
+        "app-builder",
+        "workflow-automation",
+        "business-operations",
+        "mcp",
+        "app-authoring"
+      ]
+    },
+    {
+      "name": "mechabee-work",
+      "source": "./claude-plugins/mechabee-work",
+      "version": "1.12.0",
+      "description": "Save, report and look up work in MechaBee: carry out Keeper app procedures, read the views apps share, and read and revise workspace content.",
+      "author": {
+        "name": "MechaBee",
+        "email": "info@mechabee.com"
+      },
+      "homepage": "https://mechabee.com",
+      "repository": "https://github.com/MechaBee/mechabee-plugins",
+      "category": "Productivity",
+      "keywords": [
+        "workspace",
+        "markdown",
+        "content",
+        "documents",
+        "collaboration",
+        "mcp"
+      ]
+    },
+    {
+      "name": "keeper-app-author",
+      "source": "./claude-plugins/keeper-app-author",
+      "version": "1.32.0",
+      "description": "Renamed to MechaBee Builder (mechabee-builder). Install mechabee-builder@mechabee instead; this plugin gets no more updates.",
+      "author": {
+        "name": "MechaBee",
+        "email": "info@mechabee.com"
+      },
+      "homepage": "https://mechabee.com/keeper/app-author",
+      "repository": "https://github.com/MechaBee/mechabee-plugins",
       "category": "Developer Tools",
       "keywords": [
         "keeper",
@@ -34,14 +76,14 @@
     {
       "name": "keeper-workspace-content",
       "source": "./claude-plugins/keeper-workspace-content",
-      "version": "1.11.0",
-      "description": "Save, report and look up work in MechaBee: carry out Keeper app procedures, read the views apps share, and read and revise workspace content.",
+      "version": "1.12.0",
+      "description": "Renamed to MechaBee Work (mechabee-work). Install mechabee-work@mechabee instead; this plugin gets no more updates.",
       "author": {
         "name": "MechaBee",
         "email": "info@mechabee.com"
       },
       "homepage": "https://mechabee.com",
-      "repository": "https://github.com/MechaBee/keeper-authoring-plugins",
+      "repository": "https://github.com/MechaBee/mechabee-plugins",
       "category": "Productivity",
       "keywords": [
         "workspace",

@@ -1,0 +1,33 @@
+table: observation_lines
+version: 1
+primaryKey: id
+idPrefix: obl
+displayField: title
+rowAccess: {mode: all}
+# A projection, not stored: the audit page gives agents one line per observation (the proof and
+# what was observed stay on the finding's page), so reading an audit doesn't fill their context.
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: title, type: text, label: Observation, required: true}
+  - id: pass
+    type: select
+    label: Pass
+    options:
+      - {value: access_control, label: 1 · Access control}
+      - {value: inputs, label: 2 · Server-side inputs}
+      - {value: business_logic, label: 3 · Business logic}
+      - {value: frontend, label: 4 · Frontend}
+      - {value: diff, label: Changed surfaces}
+      - {value: replay, label: Replay scenarios}
+      - {value: verify, label: Verify and report}
+  - {id: finding_id, type: reference, label: Finding, referenceTable: findings}
+  - {id: scenario_id, type: reference, label: Scenario, referenceTable: scenarios}
+  - id: result
+    type: select
+    label: Result
+    options:
+      - {value: reproduced, label: Reproduced}
+      - {value: not_reproduced, label: Not reproduced}
+      - {value: fixed_verified, label: "Fixed, verified"}
+      - {value: inconclusive, label: Inconclusive}
+  - {id: observed_at, type: datetime, label: Observed at}

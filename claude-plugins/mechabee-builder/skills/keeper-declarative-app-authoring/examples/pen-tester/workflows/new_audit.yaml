@@ -1,0 +1,234 @@
+id: new_audit
+title: New audit
+description: "Plan an audit of an environment: what to test, and the window the team may work in. An admin can approve it as they create it; otherwise it waits for an admin's approval, except on a local sandbox. A retest checks findings whose fix was claimed."
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Audit created.
+invalidate: "*"
+input_fields:
+  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true, reference_where: {status: active}, input: {no_options_text: "No environments yet. Add one first: where the asset runs and which hosts are in scope."}}
+  - id: mode
+    type: select
+    label: Mode
+    required: true
+    default: baseline
+    options:
+      - {value: baseline, label: Baseline (all passes)}
+      - {value: diff, label: Changes only}
+      - {value: regression, label: Replay scenarios}
+      - {value: retest, label: Retest findings}
+  - id: finding_ids
+    type: reference
+    label: Findings
+    referenceTable: findings
+    multiple: true
+    reference_where: {status: fix_claimed}
+    helpText: "Findings whose fix was claimed. Leave empty to retest all of them on this environment's asset."
+    input: {variant: list, no_options_text: "No finding has its fix claimed yet."}
+    visible_when: [{field: mode, operator: equals, value: retest}]
+  - {id: diff_range, type: text, label: Changes, helpText: "A git range, for example main..feature-x.", visible_when: [{field: mode, operator: equals, value: diff}]}
+  - {id: commit, type: text, label: Commit, helpText: The build under test, when you know it.}
+  - {id: title, type: text, label: Audit, helpText: "Leave empty for the mode and today's date, for example Baseline 2026-12-07.", input: {placeholder: Baseline before launch}}
+  - {id: brief, type: textarea, label: Brief, helpText: "What to focus on, and anything the tester should know."}
+  - {id: window_start, type: datetime, label: From, helpText: Leave empty to start now.}
+  - {id: window_end, type: datetime, label: Until, helpText: "Leave empty for 24 hours after the start."}
+  - {id: approve_now, type: boolean, label: Approve it now, helpText: "Admins only. You approve the hosts, safety, test accounts, site proofs and window as they are now; they are kept on the audit."}
+  # Set by the Plan an audit flow, which hands the audit to the team it names.
+  - {id: for_team, type: boolean, label: For an agent team}
+  - {id: team, type: agent_team, label: Who runs it, only: [pentester], helpText: "The Pentester teams switched on for this app.", visible_when: [{field: for_team, operator: equals, value: true}]}
+input_sections:
+  - {id: where, title: Environment, description: "The hosts in scope, its safety and its site proof are checked again when the audit is approved.", fields: [environment_id], columns: 1}
+  - {id: what, title: What to test, fields: [mode, finding_ids, diff_range, commit, title, brief], columns: 1}
+  - {id: when, title: When, description: "The team may work only inside this window.", fields: [window_start, window_end], columns: 2}
+  - {id: approve, title: Approval and team, fields: [approve_now, team], columns: 1}
+steps:
+  - id: environment
+    kind: get_record
+    table: environments
+    record_id: {bind: input.environment_id}
+  - id: existing
+    kind: collect_records
+    table: audits
+    maxRecords: 5000
+  - id: findings
+    kind: collect_records
+    table: findings
+    filter: {status: fix_claimed}
+    maxRecords: 2000
+  - id: accounts
+    kind: collect_records
+    table: environment_accounts
+    filter: {environment_id: {bind: input.environment_id}}
+    maxRecords: 100
+  - id: authorizations
+    kind: collect_records
+    table: authorizations
+    filter: {environment_id: {bind: input.environment_id}}
+    maxRecords: 100
+  - id: values
+    kind: script
+    input:
+      environment: {bind: step.environment}
+      existing: {bind: step.existing}
+      findings: {bind: step.findings}
+      accounts: {bind: step.accounts}
+      authorizations: {bind: step.authorizations}
+      mode: {bind: input.mode}
+      finding_ids: {bind: input.finding_ids, fallback: null}
+      title: {bind: input.title, fallback: null}
+      brief: {bind: input.brief, fallback: null}
+      diff_range: {bind: input.diff_range, fallback: null}
+      window_start: {bind: input.window_start, fallback: null}
+      window_end: {bind: input.window_end, fallback: null}
+      approve_now: {bind: input.approve_now, fallback: false}
+      for_team: {bind: input.for_team, fallback: false}
+      team: {bind: input.team, fallback: null}
+      role: {bind: system.appRole, fallback: null}
+      actor: {bind: system.actorEmail, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      const env = input.environment;
+      if (!env) helpers.actionError("This environment no longer exists.");
+      if (env.status === "retired") helpers.actionError("This environment is retired.");
+      if (env.safety_class === "never") helpers.actionError("This environment is marked Never test. Audits can't be created for it.");
+      const range = String(input.diff_range || "").trim();
+      if (input.mode === "diff" && !range) helpers.inputError("diff_range", "Say which changes to test, for example main..feature-x.");
+
+      // Window: local date-times as the app stores them (YYYY-MM-DDTHH:MM).
+      const plusHours = (local, hours) => new Date(new Date(local + ":00Z").getTime() + hours * 3600000).toISOString().slice(0, 16);
+      const start = input.window_start || input.now;
+      const end = input.window_end || plusHours(start, 24);
+      if (end <= start) helpers.inputError("window_end", "The window has to end after it starts.");
+      if (end <= input.now) helpers.inputError("window_end", "This window has already ended.");
+      if (end > plusHours(start, 24 * 31)) helpers.inputError("window_end", "Keep the window to 31 days or less.");
+
+      // Retest: the chosen findings, or every finding of this asset whose fix was claimed.
+      let retest = [];
+      if (input.mode === "retest") {
+        const mine = input.findings.filter((f) => f.asset_id === env.asset_id);
+        const picked = (input.finding_ids || []).filter(Boolean);
+        for (const id of picked) {
+          if (!mine.some((f) => f.id === id)) helpers.inputError("finding_ids", "Pick findings of this environment's asset whose fix was claimed.");
+        }
+        retest = picked.length ? mine.filter((f) => picked.includes(f.id)) : mine;
+        if (!retest.length) helpers.actionError("No finding of this asset has its fix claimed, so there is nothing to retest.");
+      }
+
+      const local = env.safety_class === "local";
+      const approve = Boolean(input.approve_now);
+      if (approve && input.role !== "admin") helpers.inputError("approve_now", "Only admins approve audits. Plan a draft with New audit on the environment's page, and an admin approves it.");
+      if (approve && (env.proof_status === "lapsed" || env.proof_status === "not_proved")) {
+        helpers.inputError("approve_now", "This environment's site proof isn't in place. Prove the domain in Manage › Sites, then approve.");
+      }
+      if (approve && env.production && env.safety_class !== "read_mostly") helpers.inputError("approve_now", "A production environment is tested Read mostly. Change its safety first.");
+      const approved = local || approve;
+      if (input.for_team && !input.team) helpers.inputError("team", "Choose the Pentester team that runs it.");
+      if (input.for_team && !approved) helpers.inputError("approve_now", "A team works only on an approved audit. Approve it now (admins), or plan it with New audit on the environment and ask an admin to approve it.");
+
+      let max = 0;
+      for (const row of input.existing) {
+        const m = /^AUD-(\d+)$/.exec(String(row.ref || ""));
+        if (m) max = Math.max(max, Number(m[1]));
+      }
+      const modeLabel = {baseline: "Baseline", diff: "Changes", regression: "Replay", retest: "Retest"}[input.mode];
+      const title = String(input.title || "").trim() || modeLabel + " " + input.now.slice(0, 10);
+
+      let brief = String(input.brief || "").trim();
+      if (retest.length) {
+        const lines = retest.map((f) => "- " + f.ref + " " + f.title + (f.endpoint ? " (" + f.endpoint + ")" : "") + (f.fixed_in ? ", fixed in " + f.fixed_in : ""));
+        brief = (brief ? brief + "\n\n" : "") + "Retest these findings. Replay each one's scenario where it has a saved script, else check it by hand, and record Fixed, verified or Reproduced:\n" + lines.join("\n");
+      }
+      const lastSeen = retest.map((f) => f.last_seen_audit_id).filter(Boolean);
+
+      // The rules snapshot. The same text is built by approve_audit.
+      const safety = {local: "Local sandbox", shared_test: "Shared test", read_mostly: "Read mostly", never: "Never test"};
+      const lines = (text) => String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const list = (items, none) => items.length ? items.map((i) => "- " + i).join("\n") : none;
+      const live = input.authorizations.filter((a) => a.status === "live");
+      const snapshot = !approved ? null : [
+        local && !approve ? "Approved automatically: local sandbox." : "Approved by " + input.actor + " on " + input.now.replace("T", " ") + ".",
+        "",
+        "**Window:** " + start.replace("T", " ") + " to " + end.replace("T", " "),
+        "",
+        "**Environment:** " + env.name + ", " + env.base_url,
+        "",
+        "**Safety:** " + (safety[env.safety_class] || env.safety_class) + (env.production ? ", production" : ""),
+        "",
+        "**Hosts**",
+        list(lines(env.hosts), "None"),
+        "",
+        "**Paths not to send to**",
+        list(lines(env.excluded_paths), "None"),
+        "",
+        "**Out of scope**",
+        String(env.exclusions || "").trim() || "Nothing listed.",
+        "",
+        "**Test accounts**",
+        list(input.accounts.map((a) => a.label + " (" + a.role + (a.tenant ? ", " + a.tenant : "") + ")"), "None"),
+        "",
+        "**Site proofs**",
+        list(live.map((a) => a.proved_name + ": DNS record, signed by " + (a.attested_by || "?") + (a.attested_role ? ", " + a.attested_role : "") + (a.attested_organisation ? ", " + a.attested_organisation : "") + (a.attested_at ? " on " + String(a.attested_at).slice(0, 10) : "") + (a.attestation_id ? " (statement " + a.attestation_id + ")" : "")), "None in this app (a workspace's own runner, or a practice site)."),
+        "",
+        "The site rules and run limits of the team's job in Manage apply as they are when each run starts.",
+      ].join("\n");
+
+      return {
+        ref: "AUD-" + String(max + 1).padStart(3, "0"),
+        title,
+        asset_id: env.asset_id,
+        diff_range: range || null,
+        brief: brief || null,
+        window_start: start,
+        window_end: end,
+        retest_of: lastSeen.length ? lastSeen[0] : null,
+        status: approved ? "approved" : "draft",
+        approved_by: approved ? (local && !approve ? "Not needed: local sandbox" : input.actor) : null,
+        approved_at: approved ? input.now : null,
+        requested_by: input.actor,
+        rules_snapshot: snapshot,
+        retest_updates: retest.map((f) => ({id: f.id, retest_requested_at: input.now})),
+        is_retest: retest.length > 0,
+      };
+  - id: create
+    kind: create_record
+    table: audits
+    values:
+      ref: {bind: step.values.ref}
+      title: {bind: step.values.title}
+      environment_id: {bind: input.environment_id}
+      asset_id: {bind: step.values.asset_id}
+      mode: {bind: input.mode}
+      retest_of: {bind: step.values.retest_of, fallback: null}
+      window_start: {bind: step.values.window_start}
+      window_end: {bind: step.values.window_end}
+      commit: {bind: input.commit, fallback: null}
+      diff_range: {bind: step.values.diff_range, fallback: null}
+      brief: {bind: step.values.brief, fallback: null}
+      status: {bind: step.values.status}
+      approved_by: {bind: step.values.approved_by, fallback: null}
+      approved_at: {bind: step.values.approved_at, fallback: null}
+      requested_by: {bind: step.values.requested_by, fallback: null}
+      rules_snapshot: {bind: step.values.rules_snapshot, fallback: null}
+  - id: pass_rows
+    kind: script
+    input:
+      audit_id: {bind: step.create.id}
+      mode: {bind: input.mode}
+    code: |
+      const plan = {
+        baseline: ["access_control", "inputs", "business_logic", "frontend", "verify"],
+        diff: ["diff", "verify"],
+        regression: ["replay"],
+        retest: ["replay"],
+      }[input.mode] || [];
+      return {rows: plan.map((pass, i) => ({audit_id: input.audit_id, pass, position: i + 1, status: "pending"}))};
+  - id: passes
+    kind: create_records
+    table: audit_passes
+    records_from: {bind: step.pass_rows.rows}
+  - id: retest_marks
+    kind: update_records
+    table: findings
+    records_from: {bind: step.values.retest_updates}
+    when: {bind: step.values.is_retest}
+result: {step: create}

@@ -1,0 +1,34 @@
+id: accept_risk
+title: Accept the risk
+description: Keep this finding open on record but stop treating it as something to fix. Admins only; say why and until when.
+allowed_roles: [admin]
+actor_required: true
+success_message: Risk accepted.
+invalidate: "*"
+input_fields:
+  - {id: finding_id, type: reference, label: Finding, referenceTable: findings, required: true}
+  - {id: reason, type: textarea, label: Why, required: true}
+steps:
+  - id: finding
+    kind: get_record
+    table: findings
+    record_id: {bind: input.finding_id}
+  - id: values
+    kind: script
+    input:
+      finding: {bind: step.finding}
+      reason: {bind: input.reason}
+      actor: {bind: system.actorEmail, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      if (!input.finding) helpers.actionError("This finding no longer exists.");
+      if (input.finding.status === "accepted_risk") helpers.actionError("This risk is already accepted.");
+      const reason = String(input.reason || "").trim();
+      if (!reason) helpers.inputError("reason", "Say why the risk is acceptable.");
+      return {status: "accepted_risk", status_note: reason, status_changed_by: input.actor, status_changed_at: input.now};
+  - id: update
+    kind: update_record
+    table: findings
+    record_id: {bind: input.finding_id}
+    values_from: {bind: step.values}
+result: {step: update}

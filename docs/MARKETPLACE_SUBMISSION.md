@@ -1,4 +1,4 @@
-# Keeper App Author marketplace submission packet
+# MechaBee Builder marketplace submission packet
 
 This document collects the public listing copy and review material for submitting Keeper App
 Author to OpenAI's universal Plugins Directory. Git distribution remains independent until the
@@ -6,14 +6,14 @@ submission is approved and explicitly published.
 
 ## Listing details
 
-- **Plugin name:** Keeper App Author
+- **Plugin name:** MechaBee Builder
 - **Developer:** MechaBee
 - **Category:** Developer Tools
 - **Website:** https://mechabee.com/keeper/app-author
 - **Support:** https://mechabee.com/keeper/app-author#support
 - **Privacy:** https://mechabee.com/privacy
 - **Terms:** https://mechabee.com/terms
-- **Repository:** https://github.com/MechaBee/keeper-authoring-plugins
+- **Repository:** https://github.com/MechaBee/mechabee-plugins
 - **MCP server:** https://mechabee.com/mcp/keeper
 - **Authentication:** MechaBee OAuth
 
@@ -23,7 +23,7 @@ Build and safely evolve Keeper apps.
 
 ### Long description
 
-Turn a plain-language operational brief into a complete MechaBee Keeper app. Keeper App Author can
+Turn a plain-language operational brief into a complete MechaBee Keeper app. MechaBee Builder can
 create connected records, lists, tables, boards, dashboards, forms, navigation, workflows,
 providers, access rules, and in-app agent actions—not just a starter screen. The resulting app runs
 on desktop and mobile beside your MechaBee files, chats, and agents.
@@ -42,7 +42,7 @@ explicit intent and the corresponding authority.
 
 ### Release notes
 
-Initial public submission of Keeper App Author, combining a focused declarative-app authoring skill
+Initial public submission of MechaBee Builder, combining a focused declarative-app authoring skill
 with the production Keeper MCP server. The plugin supports complete new-app creation, existing-app
 inspection and evolution, live contract validation, path-by-path deployment review, concurrency
 protection, and direct app launch. Definition-only changes preserve live records by default.

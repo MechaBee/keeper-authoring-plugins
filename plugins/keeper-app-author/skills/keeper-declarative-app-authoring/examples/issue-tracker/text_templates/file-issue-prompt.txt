@@ -1,9 +1,0 @@
-File a new issue in the project "${project_name}" (${project_key}) of my "${app}" app on MechaBee. Use the MechaBee workspace tools (the keeper-workspace-content plugin's MCP server), not memory. You act with my own access.
-
-1. Use these exact ids in every call and skip discovery: agentId ${agent}, workspaceId ${workspace}, appId ${app}, project_id ${project_id}. Only if a call with them is refused, look them up with agent_list, workspace_list and app_list.
-2. File it with the procedure file_issue: call app_procedure_get for its guide and revision, then app_procedure_prepare with the input project_id above. If it follows up another issue in this project, also pass that issue's id as follow_up_of.
-3. Before you write it, check the project's open issues in the prepared run. If one already covers it, don't file: tell me its reference instead.
-4. Write the issue as the procedure's guide says: a short title, a description someone without our conversation can act on (the problem, a proposal if we know one, the context), its type, and labels. Leave the priority empty unless I give one. Leave out anything private, such as passwords, tokens or personal email addresses.
-5. Submit it with app_run_submit, then tell me the new issue's reference and title, for example ${project_key}#12 "Week labels".
-
-What to file:

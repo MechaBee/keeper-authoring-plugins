@@ -1,0 +1,55 @@
+id: new_asset
+title: New asset
+description: Register an application or API to test. It gets its own documents folder for its security context and reports.
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Asset added. Add an environment next.
+invalidate: "*"
+input_fields:
+  - {id: name, type: text, label: Asset, required: true}
+  - {id: slug, type: text, label: Short id, required: true, helpText: Lowercase words joined by hyphens. It names the documents folder., input: {placeholder: duck-store}}
+  - id: kind
+    type: select
+    label: Kind
+    required: true
+    options:
+      - {value: web_app, label: Web app}
+      - {value: api, label: API}
+      - {value: mobile_backend, label: Mobile backend}
+      - {value: other, label: Other}
+  - {id: description, type: textarea, label: About}
+  - {id: repository, type: text, label: Repository}
+  - {id: calibration, type: boolean, label: Calibration target, helpText: A known-vulnerable app used to check the tester.}
+steps:
+  - id: check
+    kind: script
+    input:
+      name: {bind: input.name}
+      slug: {bind: input.slug}
+      calibration: {bind: input.calibration, fallback: false}
+    code: |
+      const name = String(input.name || "").trim();
+      const slug = String(input.slug || "").trim().toLowerCase();
+      if (!name) helpers.inputError("name", "Give the asset a name.");
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
+        helpers.inputError("slug", "Use lowercase letters and digits joined by hyphens, for example duck-store.");
+      }
+      return {name, slug, calibration: input.calibration === true,
+        collection: {name: slug, features: ["comments", "agent_tasks"]}};
+  - id: collection
+    kind: create_record
+    table: collections
+    values_from: {bind: step.check.collection}
+  - id: create
+    kind: create_record
+    table: assets
+    values:
+      name: {bind: step.check.name}
+      slug: {bind: step.check.slug}
+      kind: {bind: input.kind}
+      description: {bind: input.description, fallback: null}
+      repository: {bind: input.repository, fallback: null}
+      calibration: {bind: step.check.calibration}
+      status: active
+      collection_id: {bind: step.collection.id}
+result: {step: create}

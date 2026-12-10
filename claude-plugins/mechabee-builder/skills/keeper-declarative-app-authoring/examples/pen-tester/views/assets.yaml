@@ -1,0 +1,54 @@
+view:
+  id: assets
+  title: Assets
+  description: Every application and API you test, with when it was last audited.
+exposure: {mcp: true}
+nav:
+  group: {id: records, label: Records, order: 1}
+  order: 10
+  icon: shield
+actions:
+  - {id: new_asset, kind: action_set, data_source: new_asset_action}
+data_sources:
+  assets:
+    kind: table
+    table: assets
+    sort: {field: name, direction: asc}
+  new_asset_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: new_asset
+      label: New asset
+    action_dialog: {preview: false}
+    on_success:
+      - type: navigate
+        viewId: asset
+        query:
+          assetId: {bind: action.result.id}
+components:
+  asset_table:
+    kind: record_table
+    title: Assets
+    show_title: false
+    data_source: assets
+    columns:
+      - {field: name, label: Asset, width: wide, hideable: false}
+      - {field: kind, label: Kind, width: narrow}
+      - {field: stack_addons, label: Stack, wrap: true, empty_text: ""}
+      - {field: last_audit_at, label: Last audit, width: narrow, empty_text: Never}
+      - {field: calibration, label: Calibration, width: narrow, hidden: true}
+      - {field: status, label: Status, width: narrow}
+    search: {enabled: true, placeholder: Search assets, fields: [name, slug, description, repository]}
+    sort: {enabled: true, default: {field: name, direction: asc}}
+    column_visibility: {enabled: true}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: asset
+        query:
+          assetId: {bind: record.id}
+    empty_message: No assets yet. Add the first application you want to test.
+layout:
+  component: asset_table

@@ -1,0 +1,18 @@
+{"id": "fopt_finding_status_open", "kind": "finding_status", "value": "open", "label": "Open", "position": 0}
+{"id": "fopt_finding_status_regressed", "kind": "finding_status", "value": "regressed", "label": "Regressed", "position": 1}
+{"id": "fopt_finding_status_fix_claimed", "kind": "finding_status", "value": "fix_claimed", "label": "Fix claimed", "position": 2}
+{"id": "fopt_finding_status_verified_fixed", "kind": "finding_status", "value": "verified_fixed", "label": "Verified fixed", "position": 3}
+{"id": "fopt_finding_status_accepted_risk", "kind": "finding_status", "value": "accepted_risk", "label": "Accepted risk", "position": 4}
+{"id": "fopt_finding_status_rejected", "kind": "finding_status", "value": "rejected", "label": "Rejected", "position": 5}
+{"id": "fopt_severity_critical", "kind": "severity", "value": "critical", "label": "Critical", "position": 0}
+{"id": "fopt_severity_high", "kind": "severity", "value": "high", "label": "High", "position": 1}
+{"id": "fopt_severity_medium", "kind": "severity", "value": "medium", "label": "Medium", "position": 2}
+{"id": "fopt_severity_low", "kind": "severity", "value": "low", "label": "Low", "position": 3}
+{"id": "fopt_kind_vulnerability", "kind": "kind", "value": "vulnerability", "label": "Vulnerabilities", "position": 0}
+{"id": "fopt_kind_hardening", "kind": "kind", "value": "hardening", "label": "Hardening notes", "position": 1}
+{"id": "fopt_audit_status_draft", "kind": "audit_status", "value": "draft", "label": "Waiting for approval", "position": 0}
+{"id": "fopt_audit_status_approved", "kind": "audit_status", "value": "approved", "label": "Approved", "position": 1}
+{"id": "fopt_audit_status_running", "kind": "audit_status", "value": "running", "label": "Running", "position": 2}
+{"id": "fopt_audit_status_verifying", "kind": "audit_status", "value": "verifying", "label": "Verifying", "position": 3}
+{"id": "fopt_audit_status_done", "kind": "audit_status", "value": "done", "label": "Done", "position": 4}
+{"id": "fopt_audit_status_cancelled", "kind": "audit_status", "value": "cancelled", "label": "Cancelled", "position": 5}

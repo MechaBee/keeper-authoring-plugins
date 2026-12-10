@@ -1,0 +1,27 @@
+table: audit_comments
+version: 2
+primaryKey: id
+idPrefix: acmt
+displayField: body
+# The discussion on an audit. Agents post their run reports here.
+role: comment
+role_options: {target_field: audit_id}
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: audit_id, type: reference, label: On, referenceTable: audits, required: true}
+  - {id: thread_id, type: text, label: Thread}
+  - {id: reply_to_comment_id, type: reference, label: In reply to, referenceTable: audit_comments}
+  - {id: body, type: textarea, label: Comment, required: true, contentFormat: markdown}
+  - {id: is_resolved, type: boolean, label: Resolved}
+  - {id: author_user_id, type: text, label: Author}
+  - {id: author_kind, type: select, label: Written by, options: [person, ai]}
+  - {id: agent_run_id, type: text, label: AI run}
+  - {id: created_at, type: datetime, label: Posted, readonly: true, computed: {kind: now, on: create, format: datetime}}
+  - {id: edited_at, type: datetime, label: Edited}
+relations:
+  - field: audit_id
+    references: {table: audits, field: id}
+    onDelete: cascade

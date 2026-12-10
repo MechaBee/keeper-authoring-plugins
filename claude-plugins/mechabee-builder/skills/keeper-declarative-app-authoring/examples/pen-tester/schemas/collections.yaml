@@ -1,0 +1,21 @@
+table: collections
+version: 2
+primaryKey: id
+idPrefix: coll
+displayField: name
+# One folder per asset: security-context.md, route inventories and audit reports.
+role: collection
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: name, type: text, label: Name, required: true}
+  - {id: description, type: textarea, label: Description}
+  - {id: folder, type: text, label: Folder, managed: role, readonly: true}
+  - {id: field_definitions, type: json, label: Document fields}
+  - id: features
+    type: multi_select
+    label: Features
+    options: [comments, review_status, agent_tasks]
+  - {id: archived, type: boolean, label: Archived}

@@ -1,0 +1,53 @@
+id: set_audit_status
+title: Change status
+description: Move the audit along. Running needs an approved audit; Done takes the summary of confirmed findings and coverage.
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Audit updated.
+invalidate: "*"
+input_fields:
+  - {id: audit_id, type: reference, label: Audit, referenceTable: audits, required: true}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    options:
+      - {value: running, label: Running}
+      - {value: verifying, label: Verifying}
+      - {value: done, label: Done}
+      - {value: cancelled, label: Cancelled}
+  - {id: summary, type: textarea, label: Summary, helpText: "Confirmed findings by severity, what was covered and what wasn't. Needed for Done."}
+steps:
+  - id: audit
+    kind: get_record
+    table: audits
+    record_id: {bind: input.audit_id}
+  - id: values
+    kind: script
+    input:
+      audit: {bind: step.audit}
+      status: {bind: input.status}
+      summary: {bind: input.summary, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      const a = input.audit;
+      if (!a) helpers.actionError("This audit no longer exists.");
+      if (a.status === "done" || a.status === "cancelled") helpers.actionError("This audit is closed.");
+      if (a.status === "draft" && input.status !== "cancelled") helpers.actionError("This audit waits for an admin's approval.");
+      const summary = String(input.summary || "").trim() || a.summary || null;
+      if (input.status === "done" && !summary) helpers.inputError("summary", "Write the summary before closing the audit.");
+      const done = input.status === "done";
+      return {audit: {status: input.status, summary, finished_at: done || input.status === "cancelled" ? input.now : null},
+        touch_asset: done, asset_id: a.asset_id, now: input.now};
+  - id: update
+    kind: update_record
+    table: audits
+    record_id: {bind: input.audit_id}
+    values_from: {bind: step.values.audit}
+  - id: asset
+    kind: update_record
+    table: assets
+    record_id: {bind: step.values.asset_id}
+    values: {last_audit_at: {bind: step.values.now}}
+    when: {bind: step.values.touch_asset}
+result: {step: update}

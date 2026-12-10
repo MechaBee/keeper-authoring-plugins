@@ -51,7 +51,7 @@ function validateManifest(path, platform, expectedName) {
   check(typeof manifest.description === "string" && manifest.description.length > 20, `${platform}: description is missing`);
   check(manifest.author?.name === "MechaBee", `${platform}: publisher metadata is missing`);
   check(
-    manifest.repository === "https://github.com/MechaBee/keeper-authoring-plugins",
+    manifest.repository === "https://github.com/MechaBee/mechabee-plugins",
     `${platform}: repository URL is missing or incorrect`,
   );
   return manifest;

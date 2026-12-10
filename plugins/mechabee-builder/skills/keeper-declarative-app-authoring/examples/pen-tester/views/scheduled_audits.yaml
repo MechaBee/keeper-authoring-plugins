@@ -1,0 +1,20 @@
+view:
+  id: scheduled_audits
+  title: Scheduled audits
+  description: Audits a Pentester team runs on a schedule. Set one up in Plan an audit or Retest what you fixed by picking Repeat.
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 5
+  icon: calendar-clock
+data_sources: {}
+components:
+  schedules:
+    kind: agent_team_schedules
+    title: Scheduled audits
+    description: "Each run plans a new audit, approved by the admin who saved the schedule, with its window starting when it runs."
+    team_kinds: [pentester]
+    workflows: [new_audit]
+    open_record: {view: audit, param: auditId}
+    empty_message: Nothing is scheduled. Use Plan an audit and pick Repeat, for example a monthly replay of every scenario.
+layout:
+  component: schedules

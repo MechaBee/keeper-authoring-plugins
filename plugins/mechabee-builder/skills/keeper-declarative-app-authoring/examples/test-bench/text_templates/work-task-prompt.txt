@@ -1,0 +1,7 @@
+Work the task "${task_title}" from the "Test Bench" app on MechaBee: run its pending scenarios on its environment and record the results there.
+
+Use the MechaBee workspace tools (the mechabee-work plugin's MCP server) with these exact ids, skipping discovery: agentId ${agent}, workspaceId ${workspace}, appId ${app}.
+1. Read the task with app_view_read, viewId task, params {"taskId": "${task_id}"}: environment, build, instructions and its runs. The pending runs are yours. Read each of their scenarios with viewId scenario.
+2. The environment is expected to be up and on the right build. If it isn't reachable, don't try to deploy or fix it: record the scenarios as blocked and tell me.
+3. Run each pending scenario in a browser. Stop before any step listed under "Needs a person" and tell me.
+4. Record the results with the record_results procedure, passing this task's id. Then tell me what passed and what didn't.

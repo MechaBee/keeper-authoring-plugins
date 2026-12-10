@@ -1,0 +1,51 @@
+id: set_cvss_vector
+title: Set CVSS vector
+description: "Give a vulnerability its CVSS 3.1 base vector, or correct it. The app computes the score and sets the severity to the score's band. For findings reported without a vector, such as those from older audits."
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: CVSS vector saved.
+invalidate: "*"
+input_fields:
+  - {id: finding_id, type: reference, label: Finding, referenceTable: findings, required: true}
+  - {id: cvss_vector, type: text, label: CVSS vector, required: true, helpText: "The CVSS 3.1 base vector. The app computes the score and the severity from it.", input: {placeholder: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"}}
+steps:
+  - id: finding
+    kind: get_record
+    table: findings
+    record_id: {bind: input.finding_id}
+  - id: values
+    kind: script
+    input:
+      finding: {bind: step.finding}
+      cvss_vector: {bind: input.cvss_vector}
+    code: |
+      const f = input.finding;
+      if (!f) helpers.actionError("This finding no longer exists.");
+      if (f.kind !== "vulnerability") helpers.actionError("Only a vulnerability has a CVSS vector; a hardening note has none.");
+      const cvss31 = (raw) => {
+        const text = String(raw || "").trim().toUpperCase();
+        const vector = text.startsWith("AV:") ? `CVSS:3.1/${text}` : text;
+        const m = /^CVSS:3\.1\/AV:([NALP])\/AC:([LH])\/PR:([NLH])\/UI:([NR])\/S:([UC])\/C:([HLN])\/I:([HLN])\/A:([HLN])$/.exec(vector);
+        if (!m) return null;
+        const [, av, ac, pr, ui, sc, cc, ii, aa] = m;
+        const changed = sc === "C";
+        const cia = {H: 0.56, L: 0.22, N: 0};
+        const iss = 1 - (1 - cia[cc]) * (1 - cia[ii]) * (1 - cia[aa]);
+        const impact = changed ? 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15) : 6.42 * iss;
+        const prw = {N: 0.85, L: changed ? 0.68 : 0.62, H: changed ? 0.5 : 0.27}[pr];
+        const exploit = 8.22 * {N: 0.85, A: 0.62, L: 0.55, P: 0.2}[av] * {L: 0.77, H: 0.44}[ac] * prw * {N: 0.85, R: 0.62}[ui];
+        const roundup = (x) => { const n = Math.round(x * 100000); return n % 10000 === 0 ? n / 100000 : (Math.floor(n / 10000) + 1) / 10; };
+        const score = impact <= 0 ? 0 : roundup(Math.min(changed ? 1.08 * (impact + exploit) : impact + exploit, 10));
+        const severity = score >= 9 ? "critical" : score >= 7 ? "high" : score >= 4 ? "medium" : score > 0 ? "low" : null;
+        return {vector, score, severity};
+      };
+      const scored = cvss31(input.cvss_vector);
+      if (!scored) helpers.inputError("cvss_vector", "Write the vector as CVSS:3.1/AV:_/AC:_/PR:_/UI:_/S:_/C:_/I:_/A:_ with the eight base metrics in that order.");
+      if (!scored.severity) helpers.inputError("cvss_vector", "This vector scores 0 (no impact). Check the C, I and A metrics, or change the finding to a hardening note.");
+      return {cvss_vector: scored.vector, cvss_score: scored.score, severity: scored.severity};
+  - id: update
+    kind: update_record
+    table: findings
+    record_id: {bind: input.finding_id}
+    values_from: {bind: step.values}
+result: {step: update}

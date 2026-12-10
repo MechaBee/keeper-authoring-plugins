@@ -1,7 +1,7 @@
 {
   "name": "keeper-workspace-content",
-  "version": "1.11.0",
-  "description": "Save, report and look up work in MechaBee: carry out Keeper app procedures, read the views apps share, and read and revise workspace content.",
+  "version": "1.12.0",
+  "description": "Renamed to MechaBee Work (mechabee-work). Install mechabee-work@mechabee instead; this plugin gets no more updates.",
   "author": {
     "name": "MechaBee",
     "email": "info@mechabee.com",
@@ -17,27 +17,24 @@
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "Keeper Workspace Content",
-    "shortDescription": "Workspace content and apps",
-    "longDescription": "Save session progress, status updates and other work into Keeper apps through their own procedures, look up and review what is recorded there, read the views apps share, browse permitted workspace content, revise text with version checks, and transfer assets.",
+    "displayName": "Keeper Workspace Content (renamed)",
+    "shortDescription": "Renamed to MechaBee Work",
+    "longDescription": "Renamed to MechaBee Work (mechabee-work). Install mechabee-work@mechabee instead; this plugin gets no more updates.",
     "developerName": "MechaBee",
     "category": "Productivity",
     "capabilities": [
-      "Browse shared folders",
-      "Read and revise Markdown",
-      "Transfer assets",
-      "Carry out Keeper app procedures"
+      "Points you to MechaBee Work"
     ],
     "websiteURL": "https://mechabee.com",
     "privacyPolicyURL": "https://mechabee.com/privacy",
     "termsOfServiceURL": "https://mechabee.com/terms",
     "defaultPrompt": [
-      "Find my workspace notes and help me revise a draft."
+      "Help me switch to MechaBee Work."
     ],
     "brandColor": "#1483B5",
     "composerIcon": "./assets/composer-icon.svg",
     "logo": "./assets/logo.svg",
     "logoDark": "./assets/logo-dark.svg"
   },
-  "repository": "https://github.com/MechaBee/keeper-authoring-plugins"
+  "repository": "https://github.com/MechaBee/mechabee-plugins"
 }

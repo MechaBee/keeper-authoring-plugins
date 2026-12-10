@@ -1,0 +1,102 @@
+id: record_authorization
+title: Record a site proof
+description: "MechaBee runs this after it checks a domain's DNS proof. It keeps the proof and the signed statement on every environment whose hosts are under that domain, and sets each environment's proof status. People don't run it: the proof itself is checked again at every run start."
+allowed_roles: [admin]
+actor_required: true
+success_message: Site proof recorded.
+invalidate: "*"
+input_fields:
+  - {id: proved_name, type: text, label: Domain, required: true, helpText: "The name the DNS record proves, for example example.com. It covers every host below it."}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    options:
+      - {value: live, label: Live}
+      - {value: lapsed, label: Lapsed}
+      - {value: removed, label: Removed}
+  - {id: attested_by, type: text, label: Signed by}
+  - {id: attested_role, type: text, label: Role}
+  - {id: attested_organisation, type: text, label: Organisation}
+  - {id: attested_at, type: datetime, label: Signed}
+  - {id: renew_by, type: date, label: Sign again by}
+  - {id: evidence_url, type: text, label: Letter or ticket}
+  - {id: attestation_id, type: text, label: Statement id}
+steps:
+  - id: environments
+    kind: collect_records
+    table: environments
+    maxRecords: 2000
+  - id: existing
+    kind: collect_records
+    table: authorizations
+    maxRecords: 5000
+  - id: plan
+    kind: script
+    input:
+      environments: {bind: step.environments}
+      existing: {bind: step.existing}
+      proved_name: {bind: input.proved_name}
+      status: {bind: input.status}
+      attested_by: {bind: input.attested_by, fallback: null}
+      attested_role: {bind: input.attested_role, fallback: null}
+      attested_organisation: {bind: input.attested_organisation, fallback: null}
+      attested_at: {bind: input.attested_at, fallback: null}
+      renew_by: {bind: input.renew_by, fallback: null}
+      evidence_url: {bind: input.evidence_url, fallback: null}
+      attestation_id: {bind: input.attestation_id, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      const name = String(input.proved_name || "").trim().toLowerCase().replace(/\.$/, "");
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name)) helpers.inputError("proved_name", "Give a domain name, for example example.com.");
+      const covers = (host) => host === name || host.endsWith("." + name);
+      const hostsOf = (env) => String(env.hosts || "").split(/\r?\n/).map((h) => h.trim().toLowerCase()).filter(Boolean);
+      const details = {
+        status: input.status,
+        attested_by: input.attested_by, attested_role: input.attested_role,
+        attested_organisation: input.attested_organisation, attested_at: input.attested_at,
+        renew_by: input.renew_by, evidence_url: input.evidence_url, attestation_id: input.attestation_id,
+        checked_at: input.now,
+      };
+      const creates = [];
+      const updates = [];
+      const touched = new Set();
+      for (const env of input.environments) {
+        const covered = hostsOf(env).filter(covers);
+        const row = input.existing.find((a) => a.environment_id === env.id && a.proved_name === name);
+        if (!covered.length && !row) continue;
+        touched.add(env.id);
+        if (row) updates.push(Object.assign({id: row.id, hosts: covered.join("\n")}, details));
+        else creates.push(Object.assign({environment_id: env.id, asset_id: env.asset_id, proved_name: name, method: "dns_txt", hosts: covered.join("\n")}, details));
+      }
+      // Each touched environment: proved when a live proof covers every host; lapsed when a
+      // lapsed one covers any host that no live one does; else not proved.
+      const after = input.existing.filter((a) => !(a.proved_name === name)).concat(
+        [...creates, ...updates.map((u) => Object.assign({}, input.existing.find((a) => a.id === u.id), u))]);
+      const envUpdates = [];
+      for (const env of input.environments) {
+        if (!touched.has(env.id)) continue;
+        const mine = after.filter((a) => a.environment_id === env.id);
+        const coveredBy = (host, status) => mine.some((a) => a.status === status && (host === a.proved_name || host.endsWith("." + a.proved_name)));
+        const hosts = hostsOf(env);
+        const uncovered = hosts.filter((h) => !coveredBy(h, "live"));
+        const proof = !uncovered.length ? "proved" : uncovered.some((h) => coveredBy(h, "lapsed")) ? "lapsed" : "not_proved";
+        envUpdates.push({id: env.id, proof_status: proof, proof_checked_at: input.now});
+      }
+      return {creates, updates, env_updates: envUpdates, has_creates: creates.length > 0, has_updates: updates.length > 0, has_env: envUpdates.length > 0, count: touched.size};
+  - id: create
+    kind: create_records
+    table: authorizations
+    records_from: {bind: step.plan.creates}
+    when: {bind: step.plan.has_creates}
+  - id: update
+    kind: update_records
+    table: authorizations
+    records_from: {bind: step.plan.updates}
+    when: {bind: step.plan.has_updates}
+  - id: environments_update
+    kind: update_records
+    table: environments
+    records_from: {bind: step.plan.env_updates}
+    when: {bind: step.plan.has_env}
+result: {step: plan}

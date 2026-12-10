@@ -1,0 +1,295 @@
+view:
+  id: audit
+  title: Audit
+  description: "One audit: its environment, brief, passes, the observations it recorded and its discussion. A tester updates passes, reports findings with proof, records observations of known findings and scenarios, and posts its run reports in the discussion."
+# Agents get one line per observation (observation_lines); the full rows stay on screen.
+exposure: {mcp: true, sources: [audit, environment, asset, passes, observation_lines, comments]}
+nav:
+  visible: false
+state:
+  audit_id: null
+route_state:
+  audit_id: {route: auditId, mode: sync}
+actions:
+  - {id: approve, kind: action_set, data_source: approve_action}
+  - {id: status, kind: action_set, data_source: status_action}
+  - {id: pass, kind: action_set, data_source: pass_action}
+  - {id: report, kind: action_set, data_source: report_action}
+  - {id: observe, kind: action_set, data_source: observe_action}
+  - {id: score, kind: action_set, data_source: score_action, placement: overflow}
+data_sources:
+  audit:
+    kind: record
+    table: audits
+    id: {bind: state.audit_id}
+    refresh_on: [state.audit_id]
+  environment:
+    kind: record
+    table: environments
+    id: {bind: source.audit.record.environment_id, fallback: null}
+    depends_on: [audit]
+    refresh_on: [state.audit_id]
+  asset:
+    kind: record
+    table: assets
+    id: {bind: source.audit.record.asset_id, fallback: null}
+    depends_on: [audit]
+    refresh_on: [state.audit_id]
+  passes:
+    kind: table
+    table: audit_passes
+    filter: {audit_id: {bind: state.audit_id}}
+    sort: {field: position, direction: asc}
+    limit: 20
+    refresh_on: [state.audit_id]
+  observations:
+    kind: table
+    table: observations
+    filter: {audit_id: {bind: state.audit_id}}
+    sort: {field: observed_at, direction: desc}
+    limit: 500
+    refresh_on: [state.audit_id]
+  observation_lines:
+    kind: projected_table
+    schema: observation_lines
+    from: {source: observations, as: o}
+    fields:
+      - {field: id, value: {path: o.id}}
+      - {field: title, value: {path: o.title}}
+      - {field: pass, value: {path: o.pass}}
+      - {field: finding_id, value: {path: o.finding_id}}
+      - {field: scenario_id, value: {path: o.scenario_id}}
+      - {field: result, value: {path: o.result}}
+      - {field: observed_at, value: {path: o.observed_at}}
+    refresh_on: [state.audit_id]
+  comments:
+    kind: provider_resource
+    provider: workspace
+    resource: comments
+    params:
+      table: audit_comments
+      target_id: {bind: state.audit_id}
+    refresh_on: [state.audit_id]
+  approve_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: approve_audit
+      label: Approve
+      input__audit_id: {bind: state.audit_id}
+    visible_when:
+      - {bind: source.audit.record.status, operator: equals, value: draft}
+    action_dialog: {preview: false, hidden_inputs: [audit_id]}
+    depends_on: [audit]
+    refresh_on: [state.audit_id]
+  status_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: set_audit_status
+      label: Change status
+      input__audit_id: {bind: state.audit_id}
+      input__summary: {bind: source.audit.record.summary, fallback: null}
+    visible_when:
+      - {bind: source.audit.record.status, operator: not_equals, value: done}
+      - {bind: source.audit.record.status, operator: not_equals, value: cancelled}
+    action_dialog: {preview: false, hidden_inputs: [audit_id]}
+    depends_on: [audit]
+    refresh_on: [state.audit_id]
+  pass_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: set_pass_status
+      label: Update a pass
+      input__audit_id: {bind: state.audit_id}
+    visible_when:
+      - {bind: source.audit.record.status, operator: not_equals, value: draft}
+      - {bind: source.audit.record.status, operator: not_equals, value: done}
+      - {bind: source.audit.record.status, operator: not_equals, value: cancelled}
+    action_dialog: {preview: false, hidden_inputs: [audit_id]}
+    depends_on: [audit]
+    refresh_on: [state.audit_id]
+  report_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: report_finding
+      label: Report a finding
+      input__audit_id: {bind: state.audit_id}
+    visible_when:
+      - {bind: source.audit.record.status, operator: not_equals, value: draft}
+      - {bind: source.audit.record.status, operator: not_equals, value: done}
+      - {bind: source.audit.record.status, operator: not_equals, value: cancelled}
+    action_dialog: {preview: false, hidden_inputs: [audit_id]}
+    depends_on: [audit]
+    refresh_on: [state.audit_id]
+  observe_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: record_observation
+      label: Record an observation
+      input__audit_id: {bind: state.audit_id}
+    visible_when:
+      - {bind: source.audit.record.status, operator: not_equals, value: draft}
+      - {bind: source.audit.record.status, operator: not_equals, value: done}
+      - {bind: source.audit.record.status, operator: not_equals, value: cancelled}
+    action_dialog: {preview: false, hidden_inputs: [audit_id]}
+    depends_on: [audit]
+    refresh_on: [state.audit_id]
+  score_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: score_calibration
+      label: Score the calibration
+      input__audit_id: {bind: state.audit_id}
+    visible_when:
+      - {bind: source.asset.record.calibration, operator: equals, value: true}
+      - {bind: source.audit.record.status, operator: equals, value: done}
+    action_dialog: {preview: false, hidden_inputs: [audit_id]}
+    depends_on: [audit, asset]
+    refresh_on: [state.audit_id]
+components:
+  details:
+    kind: record_detail
+    table: audits
+    data_source: audit
+    mode: editable
+    save_mode: autosave
+    show_primary_key: false
+    empty_message: This audit doesn't exist.
+    header:
+      title_field: {field: title, mode: edit, ui: {edit_flow: click_to_edit}}
+      meta_fields:
+        - {field: ref, mode: display, ui: {show_label: false, copyable: true}}
+        - {field: status, mode: display, ui: {variant: badge, show_label: false}}
+        - {field: mode, mode: display, ui: {variant: badge, show_label: false}}
+    sections:
+      - id: brief
+        fields:
+          - {field: brief, mode: edit, ui: {variant: markdown, width: full, edit_flow: click_to_edit, empty_text: No brief. The tester follows its method and the environment's scope.}}
+      - id: summary
+        title: Summary
+        visible_when: [{field: status, operator: not_equals, value: draft}]
+        fields:
+          - {field: summary, mode: display, ui: {variant: markdown, width: full, show_label: false, empty_text: Written when the audit is done.}}
+      - id: rules
+        title: Rules at approval
+        visible_when: [{field: status, operator: not_equals, value: draft}]
+        fields:
+          - {field: rules_snapshot, mode: display, ui: {variant: markdown, width: full, show_label: false, empty_text: Approved before rules were kept on the audit.}}
+      - id: score
+        title: Calibration score
+        # Shown on done audits; only calibration targets get scored.
+        visible_when: [{field: status, operator: equals, value: done}]
+        columns: 3
+        fields:
+          - {field: score_found, mode: display, ui: {empty_text: Not scored}}
+          - {field: score_known, mode: display, ui: {empty_text: ""}}
+          - {field: score_false_positives, mode: display, ui: {empty_text: ""}}
+          - {field: score_note, mode: display, ui: {variant: markdown, width: full}}
+  facts:
+    kind: record_detail
+    title: Details
+    table: audits
+    data_source: audit
+    mode: editable
+    save_mode: autosave
+    density: compact
+    show_primary_key: false
+    sections:
+      - id: props
+        columns: 2
+        fields:
+          - {field: asset_id, mode: display}
+          - {field: environment_id, mode: display}
+          - {field: window_start, mode: display, ui: {empty_text: Not set}}
+          - {field: window_end, mode: display, ui: {empty_text: Not set}}
+          - {field: retest_of, mode: display, ui: {empty_text: ""}}
+          - {field: commit, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: diff_range, mode: edit, ui: {edit_flow: click_to_edit, empty_text: ""}}
+          - {field: requested_by, mode: display}
+          - {field: approved_by, mode: display, ui: {empty_text: Not yet}}
+          - {field: finished_at, mode: display, ui: {empty_text: ""}}
+  scope:
+    kind: record_detail
+    title: Scope
+    table: environments
+    data_source: environment
+    mode: read_only
+    density: compact
+    show_primary_key: false
+    fields:
+      - {field: base_url, mode: display, ui: {copyable: true}}
+      - {field: safety_class, mode: display}
+      - {field: production, mode: display}
+      - {field: proof_status, mode: display, ui: {empty_text: Not checked}}
+      - {field: team_instance, mode: display, ui: {empty_text: Not set}}
+      - {field: hosts, mode: display, ui: {width: full}}
+      - {field: excluded_paths, mode: display, ui: {width: full, empty_text: None}}
+      - {field: exclusions, mode: display, ui: {variant: markdown, width: full, empty_text: Nothing excluded.}}
+  pass_table:
+    kind: record_table
+    title: Passes
+    data_source: passes
+    columns:
+      - {field: pass, label: Pass, hideable: false}
+      - {field: status, label: Status, width: narrow}
+      - {field: coverage_note, label: Coverage, wrap: true, empty_text: ""}
+      - {field: team_run_id, label: Team run, width: narrow, empty_text: ""}
+    density: compact
+  observation_table:
+    kind: record_table
+    title: Observations
+    data_source: observations
+    columns:
+      - {field: title, label: Observation, width: wide, wrap: true, hideable: false}
+      - {field: result, label: Result, width: narrow}
+      - {field: pass, label: Pass, width: narrow}
+      - {field: finding_id, label: Finding, empty_text: ""}
+      - {field: scenario_id, label: Scenario, empty_text: "", hidden: true}
+      - {field: proof, label: Proof, wrap: true, hidden: true}
+      - {field: observed, label: Observed, wrap: true, hidden: true}
+      - {field: observed_at, label: When, width: narrow}
+    column_visibility: {enabled: true}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: finding
+        query:
+          findingId: {bind: record.finding_id}
+    empty_message: Nothing recorded yet.
+  discussion:
+    kind: comments
+    title: Discussion
+    data_source: comments
+    placeholder: Comment on the audit. Testers post their run reports here.
+    empty_message: No comments yet.
+layout:
+  kind: stack
+  gap: md
+  children:
+    - kind: split
+      direction: horizontal
+      sizes: [3, 2]
+      children:
+        - kind: stack
+          gap: md
+          children:
+            - component: details
+            - component: pass_table
+        - kind: stack
+          gap: md
+          children:
+            - component: facts
+            - component: scope
+    - component: observation_table
+    - component: discussion

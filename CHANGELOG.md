@@ -1,7 +1,17 @@
 # Changelog
 
 All notable changes to the MechaBee Keeper plugins are documented here. Entries without a plugin
-name in the heading are Keeper App Author releases.
+name in the heading are MechaBee Builder (formerly Keeper App Author) releases.
+
+## MechaBee Builder 1.32.0 and MechaBee Work 1.12.0 - 2026-12-10
+
+- Renamed the plugins: `keeper-app-author` is now `mechabee-builder` (MechaBee Builder) and
+  `keeper-workspace-content` is now `mechabee-work` (MechaBee Work). Skills, MCP servers and tools
+  are unchanged apart from the plugin name in tool identifiers.
+- The repository moved to `MechaBee/mechabee-plugins`; the old URL redirects.
+- `keeper-app-author` 1.32.0 and `keeper-workspace-content` 1.12.0 are final releases under the old
+  names: they keep their MCP server and ship one skill that asks the user to install the new plugin.
+- Example prompts in the Issue Tracker and Test Bench examples name the `mechabee-work` plugin.
 
 ## Keeper App Author 1.31.0 - 2026-12-06
 

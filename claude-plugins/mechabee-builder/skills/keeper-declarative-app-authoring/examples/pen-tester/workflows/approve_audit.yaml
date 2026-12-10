@@ -1,0 +1,87 @@
+id: approve_audit
+title: Approve
+description: "Allow a team or a person to work on this audit inside its window. Check the environment's hosts, safety, test accounts and site proof first: they are kept on the audit as they are now."
+allowed_roles: [admin]
+actor_required: true
+success_message: Audit approved.
+invalidate: "*"
+input_fields:
+  - {id: audit_id, type: reference, label: Audit, referenceTable: audits, required: true}
+steps:
+  - id: audit
+    kind: get_record
+    table: audits
+    record_id: {bind: input.audit_id}
+  - id: environment
+    kind: get_record
+    table: environments
+    record_id: {bind: step.audit.environment_id}
+  - id: accounts
+    kind: collect_records
+    table: environment_accounts
+    filter: {environment_id: {bind: step.audit.environment_id}}
+    maxRecords: 100
+  - id: authorizations
+    kind: collect_records
+    table: authorizations
+    filter: {environment_id: {bind: step.audit.environment_id}}
+    maxRecords: 100
+  - id: values
+    kind: script
+    input:
+      audit: {bind: step.audit}
+      environment: {bind: step.environment, fallback: null}
+      accounts: {bind: step.accounts}
+      authorizations: {bind: step.authorizations}
+      actor: {bind: system.actorEmail, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      if (!input.audit) helpers.actionError("This audit no longer exists.");
+      if (input.audit.status !== "draft") helpers.actionError("Only an audit waiting for approval can be approved.");
+      const env = input.environment;
+      if (!env) helpers.actionError("This audit's environment no longer exists.");
+      if (env.status === "retired" || env.safety_class === "never") helpers.actionError("This environment is retired or marked Never test.");
+      if (env.proof_status === "lapsed" || env.proof_status === "not_proved") helpers.actionError("This environment's site proof isn't in place. Prove the domain in Manage › Sites, then approve.");
+      if (env.production && env.safety_class !== "read_mostly") helpers.actionError("A production environment is tested Read mostly. Change its safety first.");
+      const start = input.audit.window_start;
+      const end = input.audit.window_end;
+      if (!start || !end) helpers.actionError("This audit has no window. Plan a new audit with one.");
+      if (end <= input.now) helpers.actionError("This audit's window has ended. Plan a new audit.");
+      // The rules snapshot. The same text is built by new_audit.
+      const safety = {local: "Local sandbox", shared_test: "Shared test", read_mostly: "Read mostly", never: "Never test"};
+      const lines = (text) => String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const list = (items, none) => items.length ? items.map((i) => "- " + i).join("\n") : none;
+      const live = input.authorizations.filter((a) => a.status === "live");
+      const snapshot = [
+        "Approved by " + input.actor + " on " + input.now.replace("T", " ") + ".",
+        "",
+        "**Window:** " + start.replace("T", " ") + " to " + end.replace("T", " "),
+        "",
+        "**Environment:** " + env.name + ", " + env.base_url,
+        "",
+        "**Safety:** " + (safety[env.safety_class] || env.safety_class) + (env.production ? ", production" : ""),
+        "",
+        "**Hosts**",
+        list(lines(env.hosts), "None"),
+        "",
+        "**Paths not to send to**",
+        list(lines(env.excluded_paths), "None"),
+        "",
+        "**Out of scope**",
+        String(env.exclusions || "").trim() || "Nothing listed.",
+        "",
+        "**Test accounts**",
+        list(input.accounts.map((a) => a.label + " (" + a.role + (a.tenant ? ", " + a.tenant : "") + ")"), "None"),
+        "",
+        "**Site proofs**",
+        list(live.map((a) => a.proved_name + ": DNS record, signed by " + (a.attested_by || "?") + (a.attested_role ? ", " + a.attested_role : "") + (a.attested_organisation ? ", " + a.attested_organisation : "") + (a.attested_at ? " on " + String(a.attested_at).slice(0, 10) : "") + (a.attestation_id ? " (statement " + a.attestation_id + ")" : "")), "None in this app (a workspace's own runner, or a practice site)."),
+        "",
+        "The site rules and run limits of the team's job in Manage apply as they are when each run starts.",
+      ].join("\n");
+      return {status: "approved", approved_by: input.actor, approved_at: input.now, rules_snapshot: snapshot};
+  - id: update
+    kind: update_record
+    table: audits
+    record_id: {bind: input.audit_id}
+    values_from: {bind: step.values}
+result: {step: update}

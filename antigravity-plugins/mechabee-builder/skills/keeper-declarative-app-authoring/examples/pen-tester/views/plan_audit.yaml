@@ -1,0 +1,49 @@
+view:
+  id: plan_audit
+  title: Plan an audit
+  description: "Pick the environment, what to test and the window. Saving approves the audit with the environment's hosts, safety, test accounts and site proof as they are now, and the Pentester team you choose starts on it. For admins; anyone else plans a draft with New audit on the environment's page."
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 3
+  icon: shield-check
+state:
+  environment_id: null
+  mode: null
+route_state:
+  environment_id: {route: environmentId, mode: sync}
+  mode: {route: mode, mode: sync}
+data_sources:
+  plan_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    schedulable: true
+    params:
+      workflow_id: new_audit
+      label: Give to the Pentester
+      description: The environment, what to test, the window and the team.
+      input__environment_id: {bind: state.environment_id, fallback: null}
+      input__mode: {bind: state.mode, fallback: null}
+      input__for_team: true
+      input__approve_now: true
+    action_dialog:
+      layout: steps
+      preview: false
+      hidden_inputs: [for_team, approve_now]
+      done:
+        title: The Pentester has started
+        message: "It runs the first pass and reports each finding as soon as it proves it. Hand over the next pass from the audit's page. You'll get a notice in your inbox when it finishes."
+        links:
+          - {label: Open the audit, viewId: audit, query: {auditId: {bind: action.result.id}}}
+          - {label: See findings, viewId: findings}
+    on_success:
+      - type: provider_action
+        provider: workspace
+        action: start_agent_team_assignment
+        params: {team: {bind: action.input.team}, table: audits, record_id: {bind: action.result.id}}
+components:
+  flow:
+    kind: flow
+    data_source: plan_action
+layout:
+  component: flow

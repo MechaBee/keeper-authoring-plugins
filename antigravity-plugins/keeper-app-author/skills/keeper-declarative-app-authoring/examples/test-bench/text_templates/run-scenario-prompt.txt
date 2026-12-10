@@ -1,8 +1,0 @@
-Run the UI test scenario ${scenario_code} "${scenario_title}" from the "Test Bench" app on MechaBee and record the result there.
-
-Use the MechaBee workspace tools (the keeper-workspace-content plugin's MCP server) with these exact ids, skipping discovery: agentId ${agent}, workspaceId ${workspace}, appId ${app}.
-1. Read the scenario with app_view_read, viewId scenario, params {"scenarioId": "${scenario_id}"}: objective, preconditions, key field values, steps with expected results, what needs a person, and earlier runs.
-2. Ask me which environment and build to use unless I said so (viewId catalogue lists the environments). The environment must already be up; don't deploy or start it.
-3. Start a task for it with the scenario view's Run scenario action (app_action_run). It creates one pending run.
-4. Run the steps in a browser. Stop before any step listed under "Needs a person" and tell me.
-5. Tell me the result in a few lines, then record it with the record_results procedure, passing the new task's id.

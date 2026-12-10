@@ -1,0 +1,73 @@
+table: observations
+version: 2
+primaryKey: id
+idPrefix: obs
+displayField: title
+# What one audit saw of one finding or scenario, with its proof. History: written by workflows only.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+validationPolicy:
+  checks:
+    - id: no_secrets
+      operations: [create]
+      message: "The proof or what was observed looks like it holds a secret: a token, key, password or session cookie. Write it as a placeholder, for example $USER_A_COOKIE."
+      input:
+        candidate: {kind: candidate}
+      code: |
+        // Token, key and password shapes. Placeholders such as $USER_A_COOKIE pass.
+        const shapes = [
+          /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+          /\bAKIA[0-9A-Z]{16}\b/,
+          /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/,
+          /\b(?:ghp|gho|ghs|ghu)_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}/,
+          /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
+          /\b(?:sk|rk)_live_[A-Za-z0-9]{16,}|\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}/,
+          /\bBearer\s+(?!\$)[A-Za-z0-9._~+\/-]{24,}=*/i,
+          /\b(?:Set-)?Cookie:\s*[^\n]*=(?!\$)[A-Za-z0-9%._~+\/-]{24,}/i,
+          /["']?(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?token)["']?\s*[:=]\s*["']?(?!\$|\*|<|\{)[^\s"',;&]{6,}/i,
+        ];
+        const leaks = (text) => typeof text === "string" && shapes.some((re) => re.test(text));
+        return !leaks(input.candidate.proof) && !leaks(input.candidate.observed);
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: title, type: text, label: Observation, required: true, workflowOnly: true}
+  - {id: audit_id, type: reference, label: Audit, referenceTable: audits, required: true, workflowOnly: true}
+  - id: pass
+    type: select
+    label: Pass
+    workflowOnly: true
+    options:
+      - {value: access_control, label: 1 · Access control}
+      - {value: inputs, label: 2 · Server-side inputs}
+      - {value: business_logic, label: 3 · Business logic}
+      - {value: frontend, label: 4 · Frontend}
+      - {value: diff, label: Changed surfaces}
+      - {value: replay, label: Replay scenarios}
+      - {value: verify, label: Verify and report}
+  - {id: finding_id, type: reference, label: Finding, referenceTable: findings, workflowOnly: true}
+  - {id: scenario_id, type: reference, label: Scenario, referenceTable: scenarios, workflowOnly: true}
+  - id: result
+    type: select
+    label: Result
+    required: true
+    workflowOnly: true
+    options:
+      - {value: reproduced, label: Reproduced}
+      - {value: not_reproduced, label: Not reproduced}
+      - {value: fixed_verified, label: "Fixed, verified"}
+      - {value: inconclusive, label: Inconclusive}
+  - {id: proof, type: textarea, label: Proof, contentFormat: markdown, workflowOnly: true, helpText: "The command or script step. Secrets as placeholders, for example $USER_A_COOKIE."}
+  - {id: observed, type: textarea, label: Observed, contentFormat: markdown, attachments: {}, helpText: The response or screen that shows the result. Attach screenshots and captures here.}
+  - {id: recorded_by, type: text, label: Recorded by, workflowOnly: true}
+  - {id: observed_at, type: datetime, label: Observed at, readonly: true, computed: {kind: now, on: create, format: datetime}}
+relations:
+  - field: audit_id
+    references: {table: audits, field: id}
+    onDelete: cascade
+  - field: finding_id
+    references: {table: findings, field: id}
+    onDelete: cascade
+  - field: scenario_id
+    references: {table: scenarios, field: id}
+    onDelete: cascade

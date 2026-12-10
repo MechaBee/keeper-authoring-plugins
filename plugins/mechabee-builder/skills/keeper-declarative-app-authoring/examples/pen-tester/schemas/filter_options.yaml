@@ -1,0 +1,15 @@
+table: filter_options
+version: 2
+primaryKey: id
+idPrefix: fopt
+displayField: label
+# Choices for the list filters. Seeded with the app; not edited in the UI.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [admin]
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: kind, type: text, label: Kind, required: true}
+  - {id: value, type: text, label: Value, required: true}
+  - {id: label, type: text, label: Label, required: true}
+  - {id: position, type: number, label: Order}

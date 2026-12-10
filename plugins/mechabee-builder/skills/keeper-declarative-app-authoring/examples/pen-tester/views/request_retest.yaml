@@ -1,0 +1,47 @@
+view:
+  id: request_retest
+  title: Retest what you fixed
+  description: "The Pentester checks findings whose fix was claimed again: it replays each one's scenario, or checks it by hand, and marks it Fixed, verified or reopens it."
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 4
+  icon: repeat
+state:
+  environment_id: null
+route_state:
+  environment_id: {route: environmentId, mode: sync}
+data_sources:
+  retest_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    schedulable: true
+    params:
+      workflow_id: new_audit
+      label: Retest with the Pentester
+      description: The environment, the findings to check and the team.
+      input__environment_id: {bind: state.environment_id, fallback: null}
+      input__mode: retest
+      input__for_team: true
+      input__approve_now: true
+    action_dialog:
+      layout: steps
+      preview: false
+      hidden_inputs: [mode, for_team, approve_now, diff_range]
+      done:
+        title: The retest has started
+        message: Each finding gets an observation, and its status changes with the result. You'll get a notice in your inbox when it finishes.
+        links:
+          - {label: Open the retest, viewId: audit, query: {auditId: {bind: action.result.id}}}
+          - {label: See retests, viewId: retests}
+    on_success:
+      - type: provider_action
+        provider: workspace
+        action: start_agent_team_assignment
+        params: {team: {bind: action.input.team}, table: audits, record_id: {bind: action.result.id}}
+components:
+  flow:
+    kind: flow
+    data_source: retest_action
+layout:
+  component: flow

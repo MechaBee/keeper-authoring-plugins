@@ -1,0 +1,64 @@
+table: assets
+version: 2
+primaryKey: id
+idPrefix: ast
+displayField: name
+# An application or API that gets tested. Findings belong to the asset, not to one audit.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+validationPolicy:
+  unique:
+    - {fields: [slug], message: Another asset already uses that short id.}
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: name, type: text, label: Asset, required: true}
+  - {id: slug, type: text, label: Short id, required: true, workflowOnly: true}
+  - id: kind
+    type: select
+    label: Kind
+    required: true
+    default: web_app
+    options:
+      - {value: web_app, label: Web app}
+      - {value: api, label: API}
+      - {value: mobile_backend, label: Mobile backend}
+      - {value: other, label: Other}
+  - {id: description, type: textarea, label: About, contentFormat: markdown, helpText: "What it is, who uses it and what matters most to protect."}
+  - {id: repository, type: text, label: Repository}
+  - {id: owner_contact, type: text, label: Owner, helpText: "Who owns this application and decides on its findings: a name and an email or phone."}
+  - {id: security_contact, type: text, label: Call if urgent, helpText: "Who to reach at once when a test finds something already being exploited, or takes the site down."}
+  - id: stack_addons
+    type: multi_select
+    label: Stack
+    helpText: The framework checks the tester adds to its core method.
+    options:
+      - {value: nextjs-react, label: Next.js / React}
+      - {value: nuxt-vue, label: Nuxt / Vue}
+      - {value: angular, label: Angular}
+      - {value: node-express-nestjs, label: Node (Express / Fastify / NestJS)}
+      - {value: python-fastapi-django-flask, label: Python (FastAPI / Django / Flask)}
+      - {value: ruby-rails, label: Ruby on Rails}
+      - {value: php-laravel-symfony, label: PHP (Laravel / Symfony)}
+      - {value: java-spring-boot, label: Java Spring Boot}
+      - {value: dotnet-aspnet, label: ASP.NET Core}
+      - {value: go-web, label: Go}
+      - {value: graphql, label: GraphQL}
+      - {value: serverless-baas, label: Serverless / BaaS}
+      - {value: mcp-agent-endpoints, label: MCP and agent endpoints}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    default: active
+    options:
+      - {value: active, label: Active}
+      - {value: retired, label: Retired}
+  - {id: calibration, type: boolean, label: Calibration target, default: false, helpText: "A known-vulnerable app used to check the tester (for example Duck Store). Never store its answer key in this workspace."}
+  - {id: collection_id, type: reference, label: Documents, referenceTable: collections, workflowOnly: true}
+  - {id: last_audit_at, type: datetime, label: Last audit, workflowOnly: true}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}
+  - {id: updated_at, type: datetime, label: Updated, readonly: true, computed: {kind: now, on: always, format: datetime}}
+relations:
+  - field: collection_id
+    references: {table: collections, field: id}

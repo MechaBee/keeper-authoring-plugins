@@ -1,0 +1,13 @@
+id: pen-tester
+title: Pen Tester
+description: "Keep the applications you test, where each one runs and which test accounts it has. Run audits on them with people or an agent team, keep every finding with its proof across audits, and turn confirmed findings into regression scenarios you can replay."
+icon: shield
+version: 1
+schemaVersion: 2
+defaultView: start
+docs:
+  entry: docs/guide.md
+  title: How to use Pen Tester
+  entry_title: Start here
+  summary: Register an asset and its environments, run an audit, and track findings until they are fixed and verified.
+  show_on_first_open: true

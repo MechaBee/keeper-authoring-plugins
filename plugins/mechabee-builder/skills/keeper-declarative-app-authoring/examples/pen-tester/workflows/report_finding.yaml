@@ -1,0 +1,211 @@
+id: report_finding
+title: Report a finding
+description: "Report what this audit proved, with the proof and the observed response. Report each issue as soon as it is proved. If the asset already has a finding for the same issue (same method, path, CWE and account labels), this adds an observation to it instead of a new finding, and reopens it if it was fixed. Report only what you reproduced: no proof, no finding."
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Finding recorded.
+invalidate: "*"
+input_fields:
+  - {id: audit_id, type: reference, label: Audit, referenceTable: audits, required: true}
+  - id: pass
+    type: select
+    label: Pass
+    required: true
+    options:
+      - {value: access_control, label: 1 · Access control}
+      - {value: inputs, label: 2 · Server-side inputs}
+      - {value: business_logic, label: 3 · Business logic}
+      - {value: frontend, label: 4 · Frontend}
+      - {value: diff, label: Changed surfaces}
+      - {value: replay, label: Replay scenarios}
+      - {value: verify, label: Verify and report}
+  - {id: title, type: text, label: Finding, required: true}
+  - id: kind
+    type: select
+    label: Kind
+    required: true
+    options:
+      - {value: vulnerability, label: Vulnerability}
+      - {value: hardening, label: Hardening note}
+  - id: severity
+    type: select
+    label: Severity
+    helpText: "For a hardening note. A vulnerability's severity comes from its CVSS score."
+    options:
+      - {value: critical, label: Critical}
+      - {value: high, label: High}
+      - {value: medium, label: Medium}
+      - {value: low, label: Low}
+  - id: category
+    type: select
+    label: Area
+    required: true
+    options:
+      - {value: access_control, label: Access control}
+      - {value: auth_session, label: Authentication and sessions}
+      - {value: injection, label: Injection}
+      - {value: ssrf, label: Server-side request forgery}
+      - {value: file_handling, label: Files and paths}
+      - {value: xss_csrf_cors, label: "XSS, CSRF and CORS"}
+      - {value: business_logic, label: Business logic}
+      - {value: data_exposure, label: Data exposure}
+      - {value: stack_specific, label: Stack-specific}
+      - {value: other, label: Other}
+  - {id: cvss_vector, type: text, label: CVSS vector, helpText: "The CVSS 3.1 base vector. Needed for a vulnerability; a hardening note has none. The app computes the score and the severity from it.", input: {placeholder: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"}}
+  - {id: cwe, type: text, label: CWE, input: {placeholder: CWE-639}}
+  - {id: method, type: text, label: Method, input: {placeholder: GET}}
+  - {id: path, type: text, label: Path, required: true, helpText: "With ids as :id, for example /api/orders/:id.", input: {placeholder: /api/orders/:id}}
+  - {id: roles, type: text, label: Who reaches what, helpText: "Account labels only, comma-separated: unauthenticated, user_a, user_b, admin. Use → for whose data they reach, for example user_a → user_b. No descriptions: the labels decide whether this is a finding the asset already has.", input: {placeholder: "user_a → user_b"}}
+  - {id: code_ref, type: text, label: In the code, input: {placeholder: "src/routes/orders.py:42"}}
+  - {id: impact, type: textarea, label: Impact, required: true}
+  - {id: root_cause, type: textarea, label: Root cause}
+  - {id: recommended_fix, type: textarea, label: Fix}
+  - {id: proof, type: textarea, label: Proof, required: true, helpText: "The command or script step that reproduces it. Secrets as placeholders, for example $USER_A_COOKIE."}
+  - {id: observed, type: textarea, label: Observed, required: true, contentFormat: markdown, attachments: {sourceTable: observations}, helpText: The response excerpt that shows the impact. Attach a screenshot when the proof is on a page.}
+steps:
+  - id: audit
+    kind: get_record
+    table: audits
+    record_id: {bind: input.audit_id}
+  - id: asset_findings
+    kind: collect_records
+    table: findings
+    maxRecords: 5000
+  - id: plan
+    kind: script
+    input:
+      audit: {bind: step.audit}
+      findings: {bind: step.asset_findings}
+      title: {bind: input.title}
+      kind: {bind: input.kind}
+      severity: {bind: input.severity, fallback: null}
+      category: {bind: input.category}
+      cwe: {bind: input.cwe, fallback: null}
+      cvss_vector: {bind: input.cvss_vector, fallback: null}
+      method: {bind: input.method, fallback: null}
+      path: {bind: input.path}
+      roles: {bind: input.roles, fallback: null}
+      code_ref: {bind: input.code_ref, fallback: null}
+      impact: {bind: input.impact}
+      root_cause: {bind: input.root_cause, fallback: null}
+      recommended_fix: {bind: input.recommended_fix, fallback: null}
+      actor: {bind: system.actorEmail, fallback: null}
+      now: {bind: system.nowLocal}
+    code: |
+      const a = input.audit;
+      if (!a) helpers.actionError("This audit no longer exists.");
+      if (!["approved", "running", "verifying"].includes(a.status)) helpers.actionError("Findings are reported while an audit is approved, running or verifying.");
+      if (!String(input.impact || "").trim()) helpers.inputError("impact", "Say what an attacker gets.");
+      // CVSS 3.1 base score, computed here (the agent gives only the vector). Same formula as the
+      // findings table's cvss_31 check. A bare vector (AV:N/...) gets its CVSS:3.1/ prefix.
+      const cvss31 = (raw) => {
+        const text = String(raw || "").trim().toUpperCase();
+        const vector = text.startsWith("AV:") ? `CVSS:3.1/${text}` : text;
+        const m = /^CVSS:3\.1\/AV:([NALP])\/AC:([LH])\/PR:([NLH])\/UI:([NR])\/S:([UC])\/C:([HLN])\/I:([HLN])\/A:([HLN])$/.exec(vector);
+        if (!m) return null;
+        const [, av, ac, pr, ui, sc, cc, ii, aa] = m;
+        const changed = sc === "C";
+        const cia = {H: 0.56, L: 0.22, N: 0};
+        const iss = 1 - (1 - cia[cc]) * (1 - cia[ii]) * (1 - cia[aa]);
+        const impact = changed ? 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15) : 6.42 * iss;
+        const prw = {N: 0.85, L: changed ? 0.68 : 0.62, H: changed ? 0.5 : 0.27}[pr];
+        const exploit = 8.22 * {N: 0.85, A: 0.62, L: 0.55, P: 0.2}[av] * {L: 0.77, H: 0.44}[ac] * prw * {N: 0.85, R: 0.62}[ui];
+        const roundup = (x) => { const n = Math.round(x * 100000); return n % 10000 === 0 ? n / 100000 : (Math.floor(n / 10000) + 1) / 10; };
+        const score = impact <= 0 ? 0 : roundup(Math.min(changed ? 1.08 * (impact + exploit) : impact + exploit, 10));
+        const severity = score >= 9 ? "critical" : score >= 7 ? "high" : score >= 4 ? "medium" : score > 0 ? "low" : null;
+        return {vector, score, severity};
+      };
+      const given = String(input.cvss_vector || "").trim();
+      const scored = given ? cvss31(given) : null;
+      if (given && !scored) helpers.inputError("cvss_vector", "Write the vector as CVSS:3.1/AV:_/AC:_/PR:_/UI:_/S:_/C:_/I:_/A:_ with the eight base metrics in that order.");
+      if (input.kind === "vulnerability" && !scored) helpers.inputError("cvss_vector", "Give the CVSS 3.1 base vector of the vulnerability.");
+      if (scored && !scored.severity) helpers.inputError("cvss_vector", "This vector scores 0 (no impact): report it as a hardening note without a vector, or check the C, I and A metrics.");
+      if (!scored && !input.severity) helpers.inputError("severity", "Give the hardening note a severity.");
+      const severity = scored ? scored.severity : input.severity;
+      const cvss = scored ? {cvss_vector: scored.vector, cvss_score: scored.score} : {};
+      // One finding per issue: method, path (ids as :id), CWE and the account labels involved.
+      // Recomputed for stored findings too, so one saved under an older rule still matches.
+      const normPath = (raw) => String(raw || "").trim().split("?")[0].replace(/\/+$/, "").toLowerCase().split("/").map((seg) => {
+        if (/^:/.test(seg) || /^\{.*\}$/.test(seg)) return ":id";
+        if (/^\d+$/.test(seg) || /^[0-9a-f-]{16,}$/.test(seg) || /^[a-z]{2,6}_[a-z0-9_]{6,}$/.test(seg)) return ":id";
+        return seg;
+      }).join("/") || "/";
+      const normCwe = (raw) => String(raw || "").trim().toUpperCase().replace(/^(\d+)$/, "CWE-$1");
+      // Labels only: drop anything in brackets, split on commas, "and", slashes and spaces; sort each side of →.
+      const normRoles = (raw) => String(raw || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/->|=>/g, "→")
+        .split("→").map((side) => [...new Set(side.split(/[\s,;/&+]+/).map((t) => t.trim()).filter((t) => /^[a-z][a-z0-9_]*$/.test(t) && t !== "and" && t !== "or"))].sort().join(","))
+        .filter(Boolean).join("→");
+      const fingerprintOf = (method, path, cwe, roles) => [method || "*", normPath(path), normCwe(cwe) || "*", normRoles(roles) || "*"].join(" ");
+      const method = String(input.method || "").trim().toUpperCase();
+      const rawPath = String(input.path || "").trim();
+      if (!rawPath.startsWith("/")) helpers.inputError("path", "Start the path with /, for example /api/orders/:id.");
+      const cwe = normCwe(input.cwe);
+      const fingerprint = fingerprintOf(method, rawPath, input.cwe, input.roles);
+      const storedFingerprint = (f) => {
+        const m = /^([A-Z]+)\s+(\/.*)$/.exec(String(f.endpoint || "").trim());
+        return fingerprintOf(m ? m[1] : "", m ? m[2] : String(f.endpoint || "").trim(), f.cwe, f.roles);
+      };
+      const mine = input.findings.filter((f) => f.asset_id === a.asset_id);
+      const match = mine.find((f) => f.fingerprint === fingerprint || storedFingerprint(f) === fingerprint) || null;
+      let max = 0;
+      for (const f of input.findings) {
+        const m = /^F-(\d+)$/.exec(String(f.ref || ""));
+        if (m) max = Math.max(max, Number(m[1]));
+      }
+      const endpoint = (method ? method + " " : "") + rawPath.split("?")[0];
+      const reopen = {verified_fixed: "regressed", fix_claimed: "open", rejected: "open"};
+      const next = match ? (reopen[match.status] || match.status) : "open";
+      return {
+        is_new: !match,
+        is_existing: Boolean(match),
+        existing_id: match ? match.id : null,
+        create: match ? null : {
+          ref: "F-" + String(max + 1).padStart(3, "0"),
+          asset_id: a.asset_id,
+          title: String(input.title).trim(),
+          kind: input.kind, severity, category: input.category,
+          cwe: cwe || null, cvss_vector: cvss.cvss_vector || null, cvss_score: scored ? cvss.cvss_score : null,
+          endpoint, roles: input.roles || null, code_ref: input.code_ref,
+          fingerprint, status: "open",
+          impact: input.impact, root_cause: input.root_cause, recommended_fix: input.recommended_fix,
+          first_seen_audit_id: a.id, last_seen_audit_id: a.id, observation_count: 1,
+          status_changed_by: input.actor, status_changed_at: input.now,
+        },
+        update: match ? Object.assign(
+          {last_seen_audit_id: a.id, observation_count: Number(match.observation_count || 0) + 1, status: next, fingerprint},
+          // A vector given again replaces the stored one, with the severity it implies.
+          scored ? Object.assign({severity}, cvss) : {},
+          next !== match.status ? {status_note: "Reproduced again in " + a.ref + ".", status_changed_by: input.actor, status_changed_at: input.now} : {}
+        ) : null,
+      };
+  - id: create
+    kind: create_record
+    table: findings
+    values_from: {bind: step.plan.create}
+    when: {bind: step.plan.is_new}
+  - id: update
+    kind: update_record
+    table: findings
+    record_id: {bind: step.plan.existing_id}
+    values_from: {bind: step.plan.update}
+    when: {bind: step.plan.is_existing}
+  - id: observation
+    kind: script
+    input:
+      created: {bind: step.create, fallback: null}
+      existing_id: {bind: step.plan.existing_id, fallback: null}
+      audit: {bind: step.audit}
+      pass: {bind: input.pass}
+      title: {bind: input.title}
+      proof: {bind: input.proof}
+      observed: {bind: input.observed}
+      actor: {bind: system.actorEmail, fallback: null}
+    code: |
+      const findingId = input.created ? input.created.id : input.existing_id;
+      return {title: input.audit.ref + " · " + String(input.title).trim(), audit_id: input.audit.id, pass: input.pass,
+        finding_id: findingId, result: "reproduced", proof: input.proof, observed: input.observed, recorded_by: input.actor};
+  - id: record
+    kind: create_record
+    table: observations
+    values_from: {bind: step.observation}
+result: {step: record}

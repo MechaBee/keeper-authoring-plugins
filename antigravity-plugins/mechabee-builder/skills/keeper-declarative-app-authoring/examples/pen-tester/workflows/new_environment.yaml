@@ -1,0 +1,81 @@
+id: new_environment
+title: Add an environment
+description: "Say where the asset runs, which hosts are in scope and how carefully to test it. Agent teams can't reach localhost, IP addresses or ports other than 80 and 443, so give a local target a hostname such as duck-store.internal. On MechaBee's runners, every host needs a site proof: prove its domain in Manage › Sites."
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Environment added. Add its test accounts next.
+invalidate: "*"
+input_fields:
+  - {id: asset_id, type: reference, label: Asset, referenceTable: assets, required: true}
+  - {id: name, type: text, label: Environment, required: true, input: {placeholder: staging}}
+  - {id: base_url, type: text, label: Base URL, required: true, input: {placeholder: "https://staging.example.com"}}
+  - {id: hosts, type: textarea, label: Hosts in scope, helpText: One hostname per line. Leave empty to use the base URL's host only.}
+  - id: safety_class
+    type: select
+    label: Safety
+    required: true
+    default: read_mostly
+    options:
+      - {value: local, label: Local sandbox (may change anything)}
+      - {value: shared_test, label: Shared test (change only test-account data)}
+      - {value: read_mostly, label: Read mostly (no changes beyond own test data)}
+      - {value: never, label: Never test}
+  - {id: production, type: boolean, label: Production, helpText: "Real customers use it. A production environment is tested Read mostly."}
+  - {id: excluded_paths, type: textarea, label: Paths not to send to, helpText: "One path per line, for example /api/payments. Copy them into the team's site rules in Manage too."}
+  - {id: exclusions, type: textarea, label: Out of scope, helpText: "Third-party hosts, endpoints and flows not to touch."}
+  - {id: team_instance, type: text, label: Team, helpText: "The agent team set up for this environment in Manage, for example pentester."}
+  - {id: notes, type: textarea, label: How to reach it, helpText: "The sign-in flow and anything else a tester needs before the first request."}
+input_sections:
+  - {id: where, title: Where it runs, fields: [asset_id, name, base_url, hosts], columns: 1}
+  - {id: safety, title: How carefully, description: "The team changes nothing beyond its own test data unless this is a local sandbox.", fields: [safety_class, production, excluded_paths, exclusions], columns: 1}
+  - {id: reach, title: How to reach it, fields: [team_instance, notes], columns: 1}
+steps:
+  - id: asset
+    kind: get_record
+    table: assets
+    record_id: {bind: input.asset_id}
+  - id: check
+    kind: script
+    input:
+      asset: {bind: step.asset}
+      base_url: {bind: input.base_url}
+      hosts: {bind: input.hosts, fallback: null}
+      safety_class: {bind: input.safety_class}
+      production: {bind: input.production, fallback: false}
+      excluded_paths: {bind: input.excluded_paths, fallback: null}
+    code: |
+      if (!input.asset) helpers.actionError("This asset no longer exists.");
+      if (input.production && input.safety_class !== "read_mostly" && input.safety_class !== "never") helpers.inputError("safety_class", "A production environment is tested Read mostly.");
+      const paths = String(input.excluded_paths || "").split(/\r?\n/).map((p) => p.trim()).filter(Boolean);
+      for (const p of paths) {
+        if (!p.startsWith("/") || /\s/.test(p)) helpers.inputError("excluded_paths", "One path per line, starting with /: " + p);
+      }
+      const m = /^(https?):\/\/([^\/?#:]+)(:\d+)?([^?#]*)/i.exec(String(input.base_url || "").trim());
+      if (!m) helpers.inputError("base_url", "Write a full URL, for example https://staging.example.com.");
+      if (m[3]) helpers.inputError("base_url", "Agent teams reach ports 80 and 443 only. Serve it on the default port under a hostname.");
+      const host = m[2].toLowerCase();
+      const unreachable = (h) => h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || /^\d+(\.\d+){3}$/.test(h) || !h.includes(".");
+      if (unreachable(host)) helpers.inputError("base_url", "Agent teams can't reach localhost, IP addresses or single-word names. Use a hostname such as duck-store.internal on the runner's network.");
+      const list = String(input.hosts || "").split(/\r?\n/).map((h) => h.trim().toLowerCase()).filter(Boolean);
+      for (const h of list) {
+        if (h.includes("/") || h.includes(":")) helpers.inputError("hosts", "List hostnames only, one per line, without https:// or a port: " + h);
+        if (unreachable(h)) helpers.inputError("hosts", "Agent teams can't reach " + h + ". Use a hostname such as duck-store.internal.");
+      }
+      if (!list.includes(host)) list.unshift(host);
+      return {base_url: m[1].toLowerCase() + "://" + host + m[4].replace(/\/$/, ""), hosts: list.join("\n"), excluded_paths: paths.length ? paths.join("\n") : null};
+  - id: create
+    kind: create_record
+    table: environments
+    values:
+      asset_id: {bind: input.asset_id}
+      name: {bind: input.name}
+      base_url: {bind: step.check.base_url}
+      hosts: {bind: step.check.hosts}
+      safety_class: {bind: input.safety_class}
+      production: {bind: input.production, fallback: false}
+      excluded_paths: {bind: step.check.excluded_paths, fallback: null}
+      team_instance: {bind: input.team_instance, fallback: null}
+      exclusions: {bind: input.exclusions, fallback: null}
+      notes: {bind: input.notes, fallback: null}
+      status: active
+result: {step: create}

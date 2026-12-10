@@ -1,0 +1,79 @@
+view:
+  id: start
+  title: Start here
+  description: The first week with a Pentester, step by step, and what is waiting on you.
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 1
+  icon: wand-sparkles
+data_sources:
+  environments:
+    kind: table
+    table: environments
+    filter: {status: active}
+    sort: {field: name, direction: asc}
+    limit: 50
+  waiting_audits:
+    kind: table
+    table: audits
+    filter: {status: draft}
+    sort: {field: created_at, direction: desc}
+    limit: 20
+components:
+  flows:
+    kind: toolbar
+    title: Your first week
+    description: In this order. Each flow walks you through it, and nothing is saved until the last step.
+    presentation: {variant: cards}
+    items:
+      - {id: environment, kind: link, label: 1. Add an environment, viewId: add_environment}
+      - {id: accounts, kind: link, label: 2. Prove the domain and add test accounts, viewId: assets, description: "Prove each host's domain with one DNS record in Manage › Sites. Then, on the environment's page, add the test accounts you set up for the team in Manage."}
+      - {id: plan, kind: link, label: 3. Plan an audit and give it to the Pentester, viewId: plan_audit}
+      - {id: findings, kind: link, label: 4. Read the findings, viewId: findings, description: "Every finding with its proof. Claim a fix on a finding once it is fixed."}
+      - {id: retest, kind: link, label: 5. Retest what you fixed, viewId: request_retest}
+      - {id: schedule, kind: link, label: Repeat it, viewId: scheduled_audits, description: "Audits that run on a schedule, such as a monthly replay of every regression scenario."}
+  environment_table:
+    kind: record_table
+    title: Environments
+    description: Where your assets run, how carefully they are tested and whether their site proof is in place.
+    data_source: environments
+    columns:
+      - {field: name, label: Environment, hideable: false}
+      - {field: asset_id, label: Asset}
+      - {field: safety_class, label: Safety, width: narrow}
+      - {field: proof_status, label: Site proof, width: narrow, empty_text: Not checked}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: environment
+        query:
+          environmentId: {bind: record.id}
+    empty_message: No environments yet. Start with Add an environment.
+  waiting:
+    kind: record_table
+    title: Waiting for approval
+    description: Audits an admin approves before a team or a person may test.
+    data_source: waiting_audits
+    columns:
+      - {field: ref, label: Ref, width: narrow}
+      - {field: title, label: Audit, width: wide, hideable: false}
+      - {field: environment_id, label: Environment}
+      - {field: requested_by, label: Requested by, empty_text: ""}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: audit
+        query:
+          auditId: {bind: record.id}
+    empty_message: Nothing is waiting for approval.
+layout:
+  kind: stack
+  gap: lg
+  children:
+    - component: flows
+    - kind: split
+      direction: horizontal
+      sizes: [1, 1]
+      children:
+        - component: environment_table
+        - component: waiting

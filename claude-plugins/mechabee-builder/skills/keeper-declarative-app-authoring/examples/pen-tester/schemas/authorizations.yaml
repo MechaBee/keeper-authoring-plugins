@@ -1,0 +1,60 @@
+table: authorizations
+version: 2
+primaryKey: id
+idPrefix: auth
+displayField: proved_name
+referenceLabelTemplate: "${proved_name} · ${attested_at}"
+# Who authorised testing which hosts, and how the domain was proved. MechaBee's own record of the
+# proof and the signed statement is the authority; these rows are the copy people and reports read.
+# Written only by record_authorization, which MechaBee calls after a proof check.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [admin]
+  channels:
+    workflow:
+      operations: [create, update]
+      workflowIds: [record_authorization]
+validationPolicy:
+  unique:
+    - {fields: [environment_id, proved_name], message: This environment already has an authorisation for that domain.}
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true, workflowOnly: true}
+  - {id: asset_id, type: reference, label: Asset, referenceTable: assets, required: true, workflowOnly: true}
+  - {id: proved_name, type: text, label: Domain, required: true, workflowOnly: true, helpText: The name the DNS record proves. It covers every host below it.}
+  - {id: hosts, type: textarea, label: Hosts covered, workflowOnly: true}
+  - id: method
+    type: select
+    label: Proved by
+    required: true
+    default: dns_txt
+    workflowOnly: true
+    options:
+      - {value: dns_txt, label: DNS record}
+  - {id: attested_by, type: text, label: Signed by, workflowOnly: true}
+  - {id: attested_role, type: text, label: Role, workflowOnly: true}
+  - {id: attested_organisation, type: text, label: Organisation, workflowOnly: true}
+  - {id: attested_at, type: datetime, label: Signed, workflowOnly: true}
+  - {id: renew_by, type: date, label: Sign again by, workflowOnly: true}
+  - {id: evidence_url, type: text, label: Letter or ticket, workflowOnly: true, helpText: A link to a written authorisation, when one was given.}
+  - {id: attestation_id, type: text, label: Statement id, workflowOnly: true}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    default: live
+    workflowOnly: true
+    options:
+      - {value: live, label: Live}
+      - {value: lapsed, label: Lapsed}
+      - {value: removed, label: Removed}
+  - {id: checked_at, type: datetime, label: Last checked, workflowOnly: true}
+  - {id: created_at, type: datetime, label: Created, readonly: true, computed: {kind: now, on: create, format: datetime}}
+  - {id: updated_at, type: datetime, label: Updated, readonly: true, computed: {kind: now, on: always, format: datetime}}
+relations:
+  - field: environment_id
+    references: {table: environments, field: id}
+    onDelete: cascade
+  - field: asset_id
+    references: {table: assets, field: id}
+    onDelete: cascade

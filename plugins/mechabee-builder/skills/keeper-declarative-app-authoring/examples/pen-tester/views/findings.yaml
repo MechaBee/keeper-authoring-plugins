@@ -1,0 +1,117 @@
+view:
+  id: findings
+  title: Findings
+  description: Findings across all assets, by status. Filter by asset, severity or kind.
+exposure: {mcp: true}
+nav:
+  group: {id: records, label: Records, order: 1}
+  order: 30
+  icon: bug
+state:
+  status: null
+  severity: null
+  kind: vulnerability
+  asset_id: null
+route_state:
+  status: {route: status, mode: sync}
+  severity: {route: severity, mode: sync}
+  kind: {route: kind, mode: sync}
+  asset_id: {route: asset, mode: sync}
+filters:
+  - id: asset
+    kind: state_select
+    label: Asset
+    state_key: asset_id
+    options_source: asset_options
+    value_field: id
+    label_field: name
+    clearable: true
+    clear_label: All assets
+  - id: status
+    kind: state_select
+    label: Status
+    state_key: status
+    options_source: status_options
+    value_field: value
+    label_field: label
+    clearable: true
+    clear_label: Any status
+  - id: severity
+    kind: state_select
+    label: Severity
+    state_key: severity
+    options_source: severity_options
+    value_field: value
+    label_field: label
+    clearable: true
+    clear_label: Any severity
+  - id: kind
+    kind: state_select
+    label: Show
+    state_key: kind
+    options_source: kind_options
+    value_field: value
+    label_field: label
+    clearable: true
+    clear_label: Everything
+data_sources:
+  asset_options:
+    kind: table
+    table: assets
+    sort: {field: name, direction: asc}
+  status_options:
+    kind: table
+    table: filter_options
+    filter: {kind: finding_status}
+    sort: {field: position, direction: asc}
+  severity_options:
+    kind: table
+    table: filter_options
+    filter: {kind: severity}
+    sort: {field: position, direction: asc}
+  kind_options:
+    kind: table
+    table: filter_options
+    filter: {kind: kind}
+    sort: {field: position, direction: asc}
+  findings:
+    kind: table
+    table: findings
+    where:
+      all:
+        - {field: status, op: equals, value: {bind: state.status}, when_empty: ignore}
+        - {field: severity, op: equals, value: {bind: state.severity}, when_empty: ignore}
+        - {field: kind, op: equals, value: {bind: state.kind}, when_empty: ignore}
+        - {field: asset_id, op: equals, value: {bind: state.asset_id}, when_empty: ignore}
+    sort: {field: updated_at, direction: desc}
+    refresh_on: [state.status, state.severity, state.kind, state.asset_id]
+components:
+  finding_table:
+    kind: record_table
+    title: Findings
+    show_title: false
+    data_source: findings
+    group_by:
+      - {field: status, summary: none}
+    columns:
+      - {field: ref, label: Ref, width: narrow}
+      - {field: title, label: Finding, width: wide, wrap: true, hideable: false}
+      - {field: asset_id, label: Asset}
+      - {field: severity, label: Severity, width: narrow}
+      - {field: cvss_score, label: CVSS, width: narrow, align: right, empty_text: ""}
+      - {field: category, label: Area}
+      - {field: endpoint, label: Endpoint, wrap: true, empty_text: "", hidden: true}
+      - {field: last_seen_audit_id, label: Last seen, width: narrow, empty_text: ""}
+      - {field: updated_at, label: Updated, width: narrow, hidden: true}
+    search: {enabled: true, placeholder: Search findings, fields: [ref, title, endpoint, cwe, impact]}
+    sort: {enabled: true, default: {field: updated_at, direction: desc}}
+    column_visibility: {enabled: true}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: finding
+        query:
+          findingId: {bind: record.id}
+    empty_message: No findings match.
+layout:
+  component: finding_table

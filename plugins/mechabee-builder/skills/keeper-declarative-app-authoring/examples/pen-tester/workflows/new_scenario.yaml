@@ -1,0 +1,64 @@
+id: new_scenario
+title: New scenario
+description: "Add a check that later audits replay. From a finding it becomes that finding's regression scenario: write the expectation that passes once the asset is safe."
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Scenario added.
+invalidate: "*"
+input_fields:
+  - {id: asset_id, type: reference, label: Asset, referenceTable: assets, required: true}
+  - {id: finding_id, type: reference, label: From finding, referenceTable: findings, input: {variant: search}}
+  - {id: title, type: text, label: Scenario, required: true}
+  - {id: expectation, type: textarea, label: Expected, required: true, helpText: "One sentence that passes when the asset is safe, for example: user_a gets 403 on org_b's invoices."}
+  - {id: script_name, type: text, label: Saved script}
+  - {id: repo_test_path, type: text, label: Test in the repo}
+steps:
+  - id: flags
+    kind: script
+    input:
+      finding_id: {bind: input.finding_id, fallback: null}
+    code: 'return {has_finding: Boolean(input.finding_id)};'
+  - id: finding
+    kind: get_record
+    table: findings
+    record_id: {bind: input.finding_id}
+    when: {bind: step.flags.has_finding}
+  - id: existing
+    kind: collect_records
+    table: scenarios
+    maxRecords: 5000
+  - id: values
+    kind: script
+    input:
+      asset_id: {bind: input.asset_id}
+      has_finding: {bind: step.flags.has_finding}
+      finding: {bind: step.finding, fallback: null}
+      existing: {bind: step.existing}
+      title: {bind: input.title}
+      expectation: {bind: input.expectation}
+      script_name: {bind: input.script_name, fallback: null}
+      repo_test_path: {bind: input.repo_test_path, fallback: null}
+    code: |
+      if (input.has_finding && !input.finding) helpers.inputError("finding_id", "This finding no longer exists.");
+      if (input.finding && input.finding.asset_id !== input.asset_id) helpers.inputError("finding_id", "This finding belongs to another asset.");
+      let max = 0;
+      for (const row of input.existing) {
+        const m = /^SCN-(\d+)$/.exec(String(row.ref || ""));
+        if (m) max = Math.max(max, Number(m[1]));
+      }
+      return {
+        ref: "SCN-" + String(max + 1).padStart(3, "0"),
+        asset_id: input.asset_id,
+        title: String(input.title).trim(),
+        kind: input.finding ? "regression" : "check",
+        origin_finding_id: input.finding ? input.finding.id : null,
+        expectation: input.expectation,
+        script_name: input.script_name,
+        repo_test_path: input.repo_test_path,
+        status: "active",
+      };
+  - id: create
+    kind: create_record
+    table: scenarios
+    values_from: {bind: step.values}
+result: {step: create}

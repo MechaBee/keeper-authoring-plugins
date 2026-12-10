@@ -1,0 +1,36 @@
+view:
+  id: add_environment
+  title: Add an environment
+  description: "Where an asset runs, which hosts are in scope, and how carefully to test it. Then prove the hosts' domain in Manage › Sites and add the test accounts."
+nav:
+  group: {id: work_with, label: Work with, order: 0}
+  order: 2
+  icon: server
+state:
+  asset_id: null
+route_state:
+  asset_id: {route: assetId, mode: sync}
+data_sources:
+  environment_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: new_environment
+      label: Add the environment
+      input__asset_id: {bind: state.asset_id, fallback: null}
+    action_dialog:
+      layout: steps
+      preview: false
+      done:
+        title: Environment added
+        message: "Next, prove its hosts' domain: in Manage › Sites, add the domain and the DNS record it shows. Then add the test accounts on the environment's page."
+        links:
+          - {label: Open the environment, viewId: environment, query: {environmentId: {bind: action.result.id}}}
+          - {label: Plan an audit, viewId: plan_audit, query: {environmentId: {bind: action.result.id}}}
+components:
+  flow:
+    kind: flow
+    data_source: environment_action
+layout:
+  component: flow

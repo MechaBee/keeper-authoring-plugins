@@ -1,0 +1,45 @@
+table: audit_passes
+version: 2
+primaryKey: id
+idPrefix: pass
+displayField: pass
+# The passes of an audit, created with it. Cost and session details stay on the platform's team run.
+rowAccess: {mode: all}
+mutationPolicy:
+  allowedRoles: [editor, developer, admin]
+fields:
+  - {id: id, type: text, label: ID, required: true, readonly: true}
+  - {id: audit_id, type: reference, label: Audit, referenceTable: audits, required: true, workflowOnly: true}
+  - id: pass
+    type: select
+    label: Pass
+    required: true
+    workflowOnly: true
+    options:
+      - {value: access_control, label: 1 · Access control}
+      - {value: inputs, label: 2 · Server-side inputs}
+      - {value: business_logic, label: 3 · Business logic}
+      - {value: frontend, label: 4 · Frontend}
+      - {value: diff, label: Changed surfaces}
+      - {value: replay, label: Replay scenarios}
+      - {value: verify, label: Verify and report}
+  - {id: position, type: number, label: Order, workflowOnly: true}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    default: pending
+    workflowOnly: true
+    options:
+      - {value: pending, label: Not started}
+      - {value: running, label: Running}
+      - {value: done, label: Done}
+      - {value: failed, label: Failed}
+      - {value: skipped, label: Skipped}
+  - {id: coverage_note, type: textarea, label: Coverage, contentFormat: markdown, workflowOnly: true}
+  - {id: team_run_id, type: text, label: Team run, workflowOnly: true}
+  - {id: updated_at, type: datetime, label: Updated, readonly: true, computed: {kind: now, on: always, format: datetime}}
+relations:
+  - field: audit_id
+    references: {table: audits, field: id}
+    onDelete: cascade

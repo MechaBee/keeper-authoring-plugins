@@ -1,6 +1,0 @@
-Pick up the tasks waiting for an agent in the "Test Bench" app on MechaBee.
-
-Use the MechaBee workspace tools (the keeper-workspace-content plugin's MCP server) with these exact ids, skipping discovery: agentId ${agent}, workspaceId ${workspace}, appId ${app}.
-1. Read app_view_read, viewId tasks: the tasks run by an agent that are Queued or In progress, with their environment and pending count.
-2. List them for me and say which you can reach from this session (staging, or this machine's local environment). Wait for my OK before you start.
-3. For each task I approve, read viewId task with its taskId, run its pending scenarios in a browser, and record the results with the record_results procedure. Never deploy or set up an environment; record blocked when it isn't usable.

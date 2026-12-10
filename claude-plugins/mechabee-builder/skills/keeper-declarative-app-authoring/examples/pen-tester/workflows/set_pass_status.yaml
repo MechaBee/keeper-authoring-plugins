@@ -1,0 +1,70 @@
+id: set_pass_status
+title: Update a pass
+description: Record where one pass of this audit stands, what it covered and which team run did it.
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Pass updated.
+invalidate: "*"
+input_fields:
+  - {id: audit_id, type: reference, label: Audit, referenceTable: audits, required: true}
+  - id: pass
+    type: select
+    label: Pass
+    required: true
+    options:
+      - {value: access_control, label: 1 · Access control}
+      - {value: inputs, label: 2 · Server-side inputs}
+      - {value: business_logic, label: 3 · Business logic}
+      - {value: frontend, label: 4 · Frontend}
+      - {value: diff, label: Changed surfaces}
+      - {value: replay, label: Replay scenarios}
+      - {value: verify, label: Verify and report}
+  - id: status
+    type: select
+    label: Status
+    required: true
+    options:
+      - {value: running, label: Running}
+      - {value: done, label: Done}
+      - {value: failed, label: Failed}
+      - {value: skipped, label: Skipped}
+  - {id: coverage_note, type: textarea, label: Coverage, helpText: "Routes and role pairs tested, and what was left out and why."}
+  - {id: team_run_id, type: text, label: Team run, helpText: "The agent team run doing this pass (tr_…), so the pass links to it. Agents give their own run id.", input: {placeholder: tr_…}}
+steps:
+  - id: audit
+    kind: get_record
+    table: audits
+    record_id: {bind: input.audit_id}
+  - id: passes
+    kind: collect_records
+    table: audit_passes
+    filter: {audit_id: {bind: input.audit_id}}
+    maxRecords: 20
+  - id: values
+    kind: script
+    input:
+      audit: {bind: step.audit}
+      passes: {bind: step.passes}
+      pass: {bind: input.pass}
+      status: {bind: input.status}
+      coverage_note: {bind: input.coverage_note, fallback: null}
+      team_run_id: {bind: input.team_run_id, fallback: null}
+    code: |
+      const a = input.audit;
+      if (!a) helpers.actionError("This audit no longer exists.");
+      if (a.status === "draft") helpers.actionError("This audit waits for an admin's approval.");
+      if (a.status === "done" || a.status === "cancelled") helpers.actionError("This audit is closed.");
+      const row = input.passes.find((p) => p.pass === input.pass);
+      if (!row) helpers.inputError("pass", "This audit has no such pass.");
+      const note = String(input.coverage_note || "").trim();
+      if ((input.status === "done" || input.status === "skipped" || input.status === "failed") && !note && !row.coverage_note) {
+        helpers.inputError("coverage_note", "Say what the pass covered, or why it stopped.");
+      }
+      return {id: row.id, values: {status: input.status, coverage_note: note || row.coverage_note || null,
+        team_run_id: String(input.team_run_id || "").trim() || row.team_run_id || null}};
+  - id: update
+    kind: update_record
+    table: audit_passes
+    record_id: {bind: step.values.id}
+    values_from: {bind: step.values.values}
+result: {step: update}

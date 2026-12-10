@@ -1,0 +1,6 @@
+Draft UI test scenarios in the "Test Bench" app on MechaBee.
+
+Use the MechaBee workspace tools (the mechabee-work plugin's MCP server) with these exact ids, skipping discovery: agentId ${agent}, workspaceId ${workspace}, appId ${app}.
+1. Ask me which ticket, pull request or feature the scenarios cover, then read it (and the code it touches) so you know the flow.
+2. Read viewId catalogue for the modules, features and trackers, and viewId scenarios (with status cleared) for what already exists.
+3. Propose the scenarios to me in a few lines each (code, title, what it proves). After my OK, save them with the draft_scenarios procedure. They arrive as drafts for me to mark ready.

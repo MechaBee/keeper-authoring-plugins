@@ -1,0 +1,226 @@
+view:
+  id: asset
+  title: Asset
+  description: One asset with its environments, findings, audits, regression scenarios and documents (its security-context.md and reports).
+exposure: {mcp: true}
+nav:
+  visible: false
+state:
+  asset_id: null
+  active_tab: findings
+route_state:
+  asset_id: {route: assetId, mode: sync}
+  active_tab: {route: tab, mode: sync}
+actions:
+  - {id: new_environment, kind: action_set, data_source: new_environment_action}
+  - {id: new_scenario, kind: action_set, data_source: new_scenario_action, placement: overflow}
+data_sources:
+  asset:
+    kind: record
+    table: assets
+    id: {bind: state.asset_id}
+    refresh_on: [state.asset_id]
+  environments:
+    kind: table
+    table: environments
+    filter: {asset_id: {bind: state.asset_id}}
+    sort: {field: name, direction: asc}
+    limit: 50
+    refresh_on: [state.asset_id]
+  findings:
+    kind: table
+    table: findings
+    filter: {asset_id: {bind: state.asset_id}}
+    sort: {field: updated_at, direction: desc}
+    limit: 500
+    refresh_on: [state.asset_id]
+  audits:
+    kind: table
+    table: audits
+    filter: {asset_id: {bind: state.asset_id}}
+    sort: {field: created_at, direction: desc}
+    limit: 200
+    refresh_on: [state.asset_id]
+  scenarios:
+    kind: table
+    table: scenarios
+    filter: {asset_id: {bind: state.asset_id}}
+    sort: {field: ref, direction: asc}
+    limit: 500
+    refresh_on: [state.asset_id]
+  documents:
+    kind: provider_resource
+    provider: workspace
+    resource: linked_documents
+    params:
+      table: assets
+      record_id: {bind: state.asset_id}
+      link_table: asset_documents
+      collection_field: collection_id
+    refresh_on: [state.asset_id]
+  new_environment_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: new_environment
+      label: Add an environment
+      input__asset_id: {bind: state.asset_id}
+    action_dialog: {preview: false, hidden_inputs: [asset_id]}
+    refresh_on: [state.asset_id]
+    on_success:
+      - type: navigate
+        viewId: environment
+        query:
+          environmentId: {bind: action.result.id}
+  new_scenario_action:
+    kind: provider_resource
+    provider: workspace
+    resource: workflow_action
+    params:
+      workflow_id: new_scenario
+      label: New check scenario
+      input__asset_id: {bind: state.asset_id}
+    action_dialog: {preview: false, hidden_inputs: [asset_id, finding_id]}
+    refresh_on: [state.asset_id]
+components:
+  heading:
+    kind: record_detail
+    table: assets
+    data_source: asset
+    mode: editable
+    save_mode: autosave
+    show_primary_key: false
+    empty_message: This asset doesn't exist.
+    header:
+      title_field: {field: name, mode: edit, ui: {edit_flow: click_to_edit}}
+      meta_fields:
+        - {field: kind, mode: display, ui: {variant: badge, show_label: false}}
+        - {field: status, mode: display, ui: {variant: badge, show_label: false}}
+    sections:
+      - id: about
+        fields:
+          - {field: description, mode: edit, ui: {variant: markdown, width: full, show_label: false, edit_flow: click_to_edit, empty_text: What it is and what matters most to protect.}}
+  details:
+    kind: record_detail
+    title: Details
+    table: assets
+    data_source: asset
+    mode: editable
+    save_mode: autosave
+    density: compact
+    show_primary_key: false
+    sections:
+      - id: props
+        columns: 2
+        fields:
+          - {field: slug, mode: display, ui: {copyable: true}}
+          - {field: repository, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: owner_contact, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: security_contact, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: stack_addons, mode: edit, ui: {edit_flow: click_to_edit, empty_text: Not set}}
+          - {field: kind, mode: edit, ui: {edit_flow: click_to_edit}}
+          - {field: status, mode: edit, ui: {edit_flow: click_to_edit}}
+          - {field: calibration, mode: edit}
+          - {field: last_audit_at, mode: display, ui: {empty_text: Never}}
+  environment_table:
+    kind: record_table
+    title: Environments
+    show_title: false
+    data_source: environments
+    columns:
+      - {field: name, label: Environment, width: wide, hideable: false}
+      - {field: base_url, label: Base URL, wrap: true}
+      - {field: safety_class, label: Safety}
+      - {field: team_instance, label: Team, width: narrow, empty_text: ""}
+      - {field: status, label: Status, width: narrow}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: environment
+        query:
+          environmentId: {bind: record.id}
+    empty_message: No environments yet. Add where this asset runs.
+  finding_table:
+    kind: record_table
+    title: Findings
+    show_title: false
+    data_source: findings
+    group_by:
+      - {field: status, summary: none}
+    columns:
+      - {field: ref, label: Ref, width: narrow}
+      - {field: title, label: Finding, width: wide, wrap: true, hideable: false}
+      - {field: severity, label: Severity, width: narrow}
+      - {field: kind, label: Kind, width: narrow, hidden: true}
+      - {field: category, label: Area}
+      - {field: endpoint, label: Endpoint, wrap: true, empty_text: ""}
+      - {field: last_seen_audit_id, label: Last seen, width: narrow, empty_text: ""}
+    search: {enabled: true, placeholder: Search findings, fields: [ref, title, endpoint, cwe, impact]}
+    column_visibility: {enabled: true}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: finding
+        query:
+          findingId: {bind: record.id}
+    empty_message: No findings yet.
+  audit_table:
+    kind: record_table
+    title: Audits
+    show_title: false
+    data_source: audits
+    columns:
+      - {field: ref, label: Ref, width: narrow}
+      - {field: title, label: Audit, width: wide, hideable: false}
+      - {field: environment_id, label: Environment}
+      - {field: mode, label: Mode, width: narrow}
+      - {field: status, label: Status, width: narrow}
+      - {field: finished_at, label: Finished, width: narrow, empty_text: ""}
+    density: compact
+    on_row_click:
+      - type: navigate
+        viewId: audit
+        query:
+          auditId: {bind: record.id}
+    empty_message: No audits yet. Open an environment to plan one.
+  scenario_table:
+    kind: record_table
+    title: Scenarios
+    show_title: false
+    data_source: scenarios
+    columns:
+      - {field: ref, label: Ref, width: narrow}
+      - {field: title, label: Scenario, width: wide, wrap: true, hideable: false}
+      - {field: kind, label: Kind, width: narrow}
+      - {field: expectation, label: Expected, wrap: true}
+      - {field: last_result, label: Last result, width: narrow, empty_text: Not run}
+      - {field: script_name, label: Script, width: narrow, empty_text: "", hidden: true}
+      - {field: status, label: Status, width: narrow}
+    column_visibility: {enabled: true}
+    density: compact
+    empty_message: No scenarios yet. Confirmed findings get one each, from the finding's page.
+  files:
+    kind: linked_documents
+    title: Documents
+    data_source: documents
+    open: {view: document, query_param: documentId}
+    empty_message: No documents yet. The tester keeps security-context.md and its reports here.
+layout:
+  kind: stack
+  gap: md
+  children:
+    - kind: split
+      direction: horizontal
+      sizes: [3, 2]
+      children:
+        - component: heading
+        - component: details
+    - kind: tabs
+      state_key: active_tab
+      tabs:
+        - {id: findings, label: Findings, icon: bug, layout: {component: finding_table}}
+        - {id: environments, label: Environments, icon: server, layout: {component: environment_table}}
+        - {id: audits, label: Audits, icon: clipboard-list, layout: {component: audit_table}}
+        - {id: scenarios, label: Scenarios, icon: repeat, layout: {component: scenario_table}}
+        - {id: documents, label: Documents, icon: folder-open, layout: {component: files}}

@@ -1,0 +1,42 @@
+id: add_account
+title: Add a test account
+description: Name a test account by the label it has in Manage. Its password is entered there, on the team's test accounts, never here.
+allowed_roles: [editor, developer, admin]
+actor_required: true
+success_message: Account added.
+invalidate: "*"
+input_fields:
+  - {id: environment_id, type: reference, label: Environment, referenceTable: environments, required: true}
+  - {id: label, type: text, label: Label, required: true, helpText: "The same label as in Manage: a lowercase letter, then letters, digits or _.", input: {placeholder: user_a}}
+  - id: role
+    type: select
+    label: Plays
+    required: true
+    options:
+      - {value: admin, label: Admin}
+      - {value: user_a, label: User A}
+      - {value: user_b, label: User B}
+      - {value: other, label: Other}
+  - {id: tenant, type: text, label: Tenant, input: {placeholder: org_a}}
+  - {id: username, type: text, label: Username}
+  - {id: notes, type: textarea, label: Notes}
+steps:
+  - id: check
+    kind: script
+    input:
+      label: {bind: input.label}
+    code: |
+      const label = String(input.label || "").trim().toLowerCase();
+      if (!/^[a-z][a-z0-9_]{0,23}$/.test(label)) helpers.inputError("label", "Use a lowercase letter, then up to 23 letters, digits or _.");
+      return {label};
+  - id: create
+    kind: create_record
+    table: environment_accounts
+    values:
+      environment_id: {bind: input.environment_id}
+      label: {bind: step.check.label}
+      role: {bind: input.role}
+      tenant: {bind: input.tenant, fallback: null}
+      username: {bind: input.username, fallback: null}
+      notes: {bind: input.notes, fallback: null}
+result: {step: create}
